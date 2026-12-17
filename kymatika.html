@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0a0a0b">
+<title>Kymatika · Rezonancia</title>
+<meta name="description" content="Piesok na kovovej doske. Keď zaznie tón, zrnká sa zhrnú do obrazca. Každý poltón tvojho hlasu má svoj vlastný Chladniho obrazec.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="rez.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0b'/%3E%3Crect x='12' y='12' width='40' height='40' fill='none' stroke='%23e2c08a' stroke-width='2'/%3E%3Cpath d='M12 32h40M32 12v40M18 18l28 28M46 18 18 46' stroke='%23e2c08a' stroke-width='2'/%3E%3C/svg%3E">
+<style>:root{--accent:#e2c08a}</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<header class="hud-top">
+  <a class="icon" href="./" aria-label="Späť do menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+  <div class="title">Kymatika</div>
+  <div class="readout"><span class="num" id="num">—</span><span class="unit" id="unit">čakám na tón</span><span class="sub" id="sub">obrazec 1 · 2</span></div>
+</header>
+
+<p class="hint" id="hint">Spievaj dlhé tóny, napríklad „ááá“. Každý poltón vytvorí iný obrazec.</p>
+
+<footer class="hud-bottom" id="hud"></footer>
+
+<section class="intro" id="intro"><div class="intro-in">
+  <h1>Kyma<em>tika</em></h1>
+  <p class="lede">Piesok na kovovej doske. Keď zaznie tón, doska sa rozochveje a zrnká sa zhrnú tam, kde stojí. Každý poltón tvojho hlasu má vlastný obrazec.</p>
+  <dl class="key">
+    <dt>Výška tónu</dt><dd>obrazec, každý poltón iný</dd>
+    <dt>Hlasitosť</dt><dd>sila chvenia</dd>
+    <dt>Ticho</dt><dd>piesok ostane ležať</dd>
+    <dt>Krik</dt><dd>rozhádže ho</dd>
+  </dl>
+  <div class="err" id="err" hidden></div>
+  <div class="actions"><button class="primary" id="startBtn">Začať spievať</button><button class="link" id="demoBtn">Ukážka bez mikrofónu</button><button class="link" id="calBtn">Nastaviť citlivosť</button></div>
+  <p class="fine">Zvuk sa nikam neposiela ani neukladá. Najlepšie fungujú dlhé samohlásky a spev, pri bežnej reči sa obrazce striedajú rýchlo.</p>
+</div></section>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {createApp, clamp, lerp, noteName} from './core.js';
+
+const $ = id => document.getElementById(id);
+const small = Math.min(innerWidth, innerHeight) < 700;
+
+/* ---------- renderer ---------- */
+const canvas = $('stage');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
+let pr = Math.min(devicePixelRatio || 1, 2);
+renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0a0a0b);
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth/2, innerHeight/2), .32, .35, .55);
+composer.addPass(bloom); composer.addPass(new OutputPass()); composer.setPixelRatio(pr);
+
+/* ---------- plate ---------- */
+const U = {uC:{value:new THREE.Vector2()}, uS:{value:1}, uPR:{value:pr}, uSize:{value:small ? 1.7 : 1.5}, uCol:{value:new THREE.Color('#efe6cf')}, uGlow:{value:0}};
+const plate = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  uniforms:U,
+  vertexShader:`uniform vec2 uC;uniform float uS;varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(uC+position.xy*uS,-1.,1.);}`,
+  fragmentShader:`varying vec2 vP;uniform float uGlow;void main(){
+    float r=length(vP);float brushed=.0035*sin(r*240.)+.002*sin(r*83.+1.3);
+    vec3 c=mix(vec3(.062,.061,.058),vec3(.04,.04,.038),smoothstep(0.,1.45,r))+brushed;
+    float e=max(abs(vP.x),abs(vP.y));c+=vec3(.9,.78,.55)*smoothstep(.985,1.,e)*(.18+uGlow*.25);
+    gl_FragColor=vec4(c,1.);}`
+}));
+scene.add(plate);
+const bolt = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshBasicMaterial({color:0x2a2925}));
+scene.add(bolt);
+
+/* ---------- sand ---------- */
+const N = small ? 30000 : 52000;
+const P = new Float32Array(N*2), pos = new Float32Array(N*3), shade = new Float32Array(N);
+let seedX = 1234567;
+const xr = () => { seedX ^= seedX << 13; seedX ^= seedX >>> 17; seedX ^= seedX << 5; return (seedX >>> 0) / 4294967296; };
+function scatter(){ for(let i=0;i<N;i++){ P[i*2] = xr()*2-1; P[i*2+1] = xr()*2-1; } }
+scatter();
+for(let i=0;i<N;i++) shade[i] = .55 + xr()*.45;
+const sg = new THREE.BufferGeometry();
+sg.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+sg.setAttribute('shade', new THREE.BufferAttribute(shade, 1));
+const sand = new THREE.Points(sg, new THREE.ShaderMaterial({
+  uniforms:U, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+  vertexShader:`attribute float shade;uniform vec2 uC;uniform float uS,uPR,uSize;varying float vS;
+    void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(uC+position.xy*uS,0.,1.);gl_PointSize=uSize*uPR;vS=shade;}`,
+  fragmentShader:`uniform vec3 uCol;varying float vS;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(uCol*vS*.5*smoothstep(.5,.2,d),1.);}`
+}));
+sand.frustumCulled = false; scene.add(sand);
+
+/* ---------- Chladni modes ---------- */
+const MODES = [];
+for(let n=1;n<=13;n++) for(let m=0;m<n;m++){ if(m === 0){ if(n > 1) MODES.push([n, 0, -1]); } else { MODES.push([n, m, -1]); MODES.push([n, m, 1]); } }
+MODES.sort((a, b) => (a[0]*a[0] + a[1]*a[1]) - (b[0]*b[0] + b[1]*b[1]) || a[2] - b[2]);
+const SEMIS = 32, START = 3; // one mode per semitone across the voice range
+const LN = 4096, LUT = new Float32Array(LN + 1);
+for(let i=0;i<=LN;i++) LUT[i] = Math.cos(i / LN * Math.PI * 2);
+const K = LN / (Math.PI * 2);
+const cosf = x => { let t = x * K; t -= Math.floor(t / LN) * LN; return LUT[t | 0]; };
+let cur = START, nxt = START, mix = 1, cand = START, candT = 0;
+function field(md, X, Y){
+  const [n, m, s] = MODES[md], a = Math.PI * n, b = Math.PI * m;
+  return cosf(a*X)*cosf(b*Y) + s*cosf(b*X)*cosf(a*Y);
+}
+
+/* ---------- simulation ---------- */
+let glow = 0, kick = 0;
+function simulate(dt, A){
+  const k = dt * 60;
+  if(A < .025 && kick < .01) return;
+  const J = .028 * k, extra = Math.max(0, A - .78) * .35 + kick;
+  const dm = MODES[mix < .5 ? cur : nxt], a = Math.PI * dm[0], b = Math.PI * dm[1], sg = dm[2];
+  const D = .0075 * k * Math.min(1, A * 1.6) / a, H = Math.PI / 2;
+  for(let i=0;i<N;i++){
+    let x = P[i*2], y = P[i*2+1];
+    const X = (x + 1) * .5, Y = (y + 1) * .5;
+    const f = mix >= 1 ? field(cur, X, Y) : (1 - mix) * field(cur, X, Y) + mix * field(nxt, X, Y);
+    // drift down |f| towards the nodal lines, plus a bounce proportional to how hard this spot shakes
+    const caX = cosf(a*X), cbY = cosf(b*Y), cbX = cosf(b*X), caY = cosf(a*Y);
+    const saX = cosf(a*X - H), sbY = cosf(b*Y - H), sbX = cosf(b*X - H), saY = cosf(a*Y - H);
+    const fd = caX*cbY + sg*cbX*caY;
+    const gx = -a*saX*cbY - sg*b*sbX*caY, gy = -b*caX*sbY - sg*a*cbX*saY;
+    const st = J * (A * Math.min(1.4, Math.abs(f)) + extra);
+    x += (xr() - .5) * st * 2 - fd * gx * D; y += (xr() - .5) * st * 2 - fd * gy * D;
+    if(x < -1) x = -2 - x; else if(x > 1) x = 2 - x;
+    if(y < -1) y = -2 - y; else if(y > 1) y = 2 - y;
+    P[i*2] = x; P[i*2+1] = y;
+  }
+}
+function upload(){ for(let i=0;i<N;i++){ pos[i*3] = P[i*2]; pos[i*3+1] = P[i*2+1]; } sg.attributes.position.needsUpdate = true; }
+upload();
+
+/* ---------- layout ---------- */
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w/2, h/2);
+  camera.left = -w/2; camera.right = w/2; camera.top = h/2; camera.bottom = -h/2; camera.updateProjectionMatrix();
+  const top = 92, bot = 188, side = Math.max(18, w * .05);
+  const size = Math.max(120, Math.min(w - side*2, h - top - bot)) * .98;
+  const cy = top + (h - top - bot) / 2;
+  U.uS.value = size / 2; U.uC.value.set(0, h/2 - cy);
+  bolt.position.set(0, h/2 - cy, .5); bolt.scale.setScalar(Math.max(3, size * .012));
+}
+addEventListener('resize', resize);
+
+/* ---------- app ---------- */
+const note = () => app.hz ? noteName(app.hz) : '';
+const app = createApp({
+  id:'kymatika', title:'Kymatika', fileBase:'kymatika', noun:'relácii', resetMsg:'Nový piesok', deterministic:false, demo:'sing',
+  canvas, renderNow: () => composer.render(),
+  reset: () => { scatter(); upload(); },
+  step: () => {},
+  isEmpty: () => false,
+  caption: () => `obrazec ${MODES[cur][0]} · ${MODES[cur][1]}${note() ? ' · ' + note() : ''}`,
+});
+const feat = app.feat;
+
+const clock = new THREE.Clock();
+let lastNote = '', lastHz = 0, lastStats = '', hintT = 0, fpsAcc = 0, fpsN = 0, fpsChecked = false, fps = 60;
+function frame(){
+  const dt = Math.min(clock.getDelta(), 1/20);
+  app.tick(dt);
+  const A = feat.level;
+  // pick the mode from pitch, with hysteresis so speech does not flicker
+  if(feat.voiced && app.hz > 0){
+    const want = START + clamp(Math.round(feat.pitchT * (SEMIS - 1)), 0, SEMIS - 1);
+    if(want !== cand){ cand = want; candT = 0; } else candT += dt;
+    if(cand !== nxt && candT > .28 && mix >= 1){ nxt = cand; mix = 0; kick = .25; }
+  }
+  if(mix < 1){ mix = Math.min(1, mix + dt / .55); if(mix >= 1) cur = nxt; }
+  kick *= Math.exp(-dt * 3);
+  simulate(dt, A);
+  upload();
+  glow = lerp(glow, A, .1); U.uGlow.value = glow;
+  U.uCol.value.setRGB(.94 + glow*.04, .9 - glow*.06, .81 - glow*.16);
+  bloom.strength = .26 + glow * .3;
+  composer.render();
+  app.draw('#e2c08a');
+  const nt = note(), md = MODES[mix < 1 ? nxt : cur];
+  if(nt){ lastNote = nt; lastHz = app.hz; }
+  const k = nt + md + Math.round(app.hz);
+  if(k !== lastStats){
+    $('num').textContent = lastNote || '·';
+    $('unit').textContent = nt ? `${Math.round(app.hz)} Hz` : lastNote ? `naposledy ${Math.round(lastHz)} Hz` : 'čakám na tón';
+    $('sub').textContent = `obrazec ${md[0]} · ${md[1]}`;
+    lastStats = k;
+  }
+  if(feat.voiced){ hintT += dt; if(hintT > 10) $('hint').style.opacity = 0; }
+  if(!fpsChecked){ fpsAcc += dt; fpsN++; if(fpsAcc > 3){ fps = fpsN/fpsAcc; fpsChecked = true; if(fps < 40 && pr > 1.1){ pr = Math.max(1, pr*.7); renderer.setPixelRatio(pr); composer.setPixelRatio(pr); U.uPR.value = pr; resize(); } } }
+  requestAnimationFrame(frame);
+}
+resize();
+requestAnimationFrame(frame);
+window.__kym = { app: () => app, stats: () => ({mode:MODES[cur], cur, nxt, mix, level:feat.level, pitchT:feat.pitchT, hz:app.hz, fps, pr, N, ...app.debug()}) };
+</script>
+</body>
+</html>
