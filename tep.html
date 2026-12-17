@@ -3,23 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#0a0a0b">
+<meta name="theme-color" content="#050507">
 <title>Tep · Rezonancia</title>
-<meta name="description" content="Tvoj hlas rozbúcha srdce a krv sa rozlieva telom. Hlasitosť určuje silu úderov, výška tónu kam krv tečie.">
+<meta name="description" content="Skutočné anatomické telo ako holografický sken. Tvoj hlas rozbúcha srdce, krv preteká aortou a cievy dorastajú až do končekov prstov. Pľúca dýchajú s tvojou rečou.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="rez.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0b'/%3E%3Cpath d='M32 48C20 40 15 33 15 26a8.5 8.5 0 0 1 17-2 8.5 8.5 0 0 1 17 2c0 7-5 14-17 22z' fill='%23d8203a'/%3E%3C/svg%3E">
-<style>:root{--accent:#d8203a}</style>
+<style>
+:root{--accent:#d8203a}
+.load-bar{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(240px,60vw);text-align:center;color:var(--dim);font-size:13px;z-index:4;transition:opacity .5s;pointer-events:none}
+.load-bar i{display:block;height:1px;background:var(--line);margin-top:10px}
+.load-bar b{display:block;height:1px;width:0;background:var(--accent);transition:width .2s}
+.credit{font-size:11.5px;color:var(--faint);margin-top:10px;max-width:46ch}
+.credit a{text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
+</style>
 </head>
 <body>
 <canvas id="stage"></canvas>
-<div class="loading" id="loading">Pripravujem telo…</div>
+<div class="load-bar" id="loading">Načítavam anatómiu…<i><b id="loadFill"></b></i></div>
 
 <header class="hud-top">
   <a class="icon" href="./" aria-label="Späť do menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
   <div class="title">Tep</div>
+  <button class="icon" id="zoomBtn" aria-label="Priblížiť srdce" title="Priblížiť srdce"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
   <div class="readout"><span class="num" id="num">60</span><span class="unit">úderov za minútu</span><span class="sub" id="sub">prekrvenie 0 %</span></div>
 </header>
 
@@ -29,19 +37,19 @@
 
 <section class="intro" id="intro"><div class="intro-in">
   <h1>Tep</h1>
-  <p class="lede">Tvoj hlas rozbúcha srdce. S každým úderom sa krv rozlieva hlbšie do tela, až kým nedosiahne končeky prstov.</p>
+  <p class="lede">Skutočné ľudské telo ako svetelný sken. Tvoj hlas rozbúcha srdce, krv sa rozbehne aortou a s každou vetou dorastajú cievy hlbšie, až do končekov prstov.</p>
   <dl class="key">
-    <dt>Hlasitosť</dt><dd>sila úderov a rýchlosť rastu ciev</dd>
+    <dt>Hlasitosť</dt><dd>sila úderov a rýchlosť prekrvenia</dd>
     <dt>Výška tónu</dt><dd>vysoko k hlave, hlboko do nôh</dd>
-    <dt>Farba krvi</dt><dd>od vínovej po šarlátovú</dd>
+    <dt>Reč a pauzy</dt><dd>pri reči vydychuješ, v pauze sa pľúca nadýchnu</dd>
     <dt>Ticho</dt><dd>srdce sa upokojí, ale bije ďalej</dd>
   </dl>
   <p class="resume" id="resume" hidden></p>
   <div class="err" id="err" hidden></div>
   <div class="actions"><button class="primary" id="startBtn">Začať hovoriť</button><button class="link" id="demoBtn">Ukážka bez mikrofónu</button><button class="link" id="calBtn">Nastaviť citlivosť</button></div>
   <p class="fine">Zvuk sa nikam neposiela ani neukladá. Všetko beží v tvojom zariadení.</p>
+  <p class="credit">Anatómia: <a href="https://humanatlas.io" rel="noopener">Human Reference Atlas</a>, HuBMAP / NIH, Visible Human Male, CC BY 4.0. Zjednodušené a upravené. Cievy rúk, nôh a hlavy sú generované.</p>
 </div></section>
-
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -53,145 +61,49 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {createApp, seeded, STEP} from './core.js';
+import {createApp, seeded, STEP, clamp, lerp} from './core.js';
 
 const $ = id => document.getElementById(id);
-const clamp = (x,a=0,b=1) => Math.min(b,Math.max(a,x));
-const lerp = (a,b,t) => a+(b-a)*t;
 const rnd = (a=0,b=1) => a+Math.random()*(b-a);
-let sr = seeded(1), feat = null, app = null;
+let sr = seeded(1), feat = null, app = null, FAST = false;
 const srnd = (a=0,b=1) => a+sr()*(b-a);
 const small = Math.min(innerWidth, innerHeight) < 700;
+const HQ = new URLSearchParams(location.search).has('hq');
 
-/* ================= body as a signed distance field ================= */
-const smin = (a,b,k) => { const h = Math.max(k-Math.abs(a-b),0)/k; return Math.min(a,b) - h*h*k*.25; };
-function ell(x,y,z,cx,cy,cz,rx,ry,rz){
-  const X=(x-cx)/rx, Y=(y-cy)/ry, Z=(z-cz)/rz;
-  const k0 = Math.sqrt(X*X+Y*Y+Z*Z), k1 = Math.sqrt(X*X/(rx*rx)+Y*Y/(ry*ry)+Z*Z/(rz*rz));
-  return k1 ? k0*(k0-1)/k1 : -Math.min(rx,ry,rz);
+/* ================= load anatomy ================= */
+async function fetchBin(url){
+  const res = await fetch(url); if(!res.ok) throw new Error('HTTP ' + res.status);
+  const total = +res.headers.get('content-length') || 1.95e6, reader = res.body.getReader(), parts = []; let got = 0;
+  for(;;){ const {done, value} = await reader.read(); if(done) break; parts.push(value); got += value.length; $('loadFill').style.width = Math.min(100, got/total*100) + '%'; }
+  const buf = new Uint8Array(got); let o = 0; for(const p of parts){ buf.set(p, o); o += p.length; } return buf.buffer;
 }
-function cap(x,y,z,ax,ay,az,bx,by,bz,r1,r2){
-  const px=x-ax, py=y-ay, pz=z-az, ux=bx-ax, uy=by-ay, uz=bz-az;
-  const h = clamp((px*ux+py*uy+pz*uz)/(ux*ux+uy*uy+uz*uz));
-  const dx=px-ux*h, dy=py-uy*h, dz=pz-uz*h;
-  return Math.sqrt(dx*dx+dy*dy+dz*dz) - (r1+(r2-r1)*h);
+let BUF;
+try{ BUF = await fetchBin('tep-anatomy.bin'); }
+catch(e){ $('loading').textContent = 'Anatómiu sa nepodarilo načítať. Skús obnoviť stránku.'; throw e; }
+const HL = new DataView(BUF).getUint32(4, true), HDR = JSON.parse(new TextDecoder().decode(new Uint8Array(BUF, 8, HL))), BASE = 8 + HL;
+const view = d => new globalThis[d.t](BUF, BASE + d.o, d.n);
+function geometry(g){
+  const G = new THREE.BufferGeometry(), q = view(g.pos), P = new Float32Array(q.length);
+  for(let i=0;i<q.length;i++){ const k = i % 3; P[i] = g.min[k] + q[i]/65535*(g.max[k]-g.min[k]); }
+  G.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  G.setAttribute('normal', new THREE.BufferAttribute(view(g.nrm), 3, true));
+  G.setAttribute('aTag', new THREE.BufferAttribute(Float32Array.from(view(g.tag)), 1));
+  G.setIndex(new THREE.BufferAttribute(view(g.idx), 1));
+  return G;
 }
-function body(x,y,z){
-  const ax = Math.abs(x), F = 1e3;
-  let d = F;
-  if(y > 1.08){ // head and neck
-    let h = ell(x,y,z, 0,1.505,-.012, .128,.148,.158);
-    h = smin(h, ell(x,y,z, 0,1.405,.028, .104,.122,.118), .06);
-    h = smin(h, ell(x,y,z, 0,1.335,.06, .05,.042,.048), .045);
-    h = smin(h, cap(x,y,z, 0,1.458,.142, 0,1.405,.17, .011,.019), .02);
-    h = smin(h, ell(ax,y,z, .127,1.43,-.005, .017,.042,.028), .016);
-    d = h;
-  }
-  if(y > 1.02 && y < 1.36) d = smin(d, cap(x,y,z, 0,1.31,-.012, 0,1.13,-.004, .055,.063), .05);
-  if(y > -.12 && y < 1.24){ // torso
-    let t = ell(x,y,z, 0,.86,-.005, .232,.255,.148);
-    t = smin(t, cap(ax,y,z, .02,1.17,-.035, .19,1.085,-.035, .056,.044), .06);
-    t = smin(t, ell(ax,y,z, .098,.93,.064, .108,.074,.058), .06);
-    t = smin(t, cap(ax,y,z, .02,1.085,.045, .2,1.075,.01, .026,.028), .04);
-    t = smin(t, ell(x,y,z, 0,.5,.008, .186,.22,.122), .13);
-    t = smin(t, ell(x,y,z, 0,.54,.045, .145,.2,.095), .08);
-    t = smin(t, ell(x,y,z, 0,.2,-.005, .226,.15,.138), .11);
-    t = smin(t, ell(ax,y,z, .095,.1,-.06, .108,.12,.092), .06);
-    d = smin(d, t, .06);
-  }
-  if(ax > .2 && y > .08 && y < 1.14){ // arms
-    let a = ell(ax,y,z, .292,1.012,-.012, .074,.088,.078);
-    a = smin(a, cap(ax,y,z, .305,.99,-.015, .415,.545,-.025, .059,.044), .035);
-    a = smin(a, ell(ax,y,z, .36,.79,.012, .047,.125,.047), .03);
-    a = smin(a, cap(ax,y,z, .415,.545,-.025, .497,.14,.035, .045,.029), .03);
-    a = smin(a, ell(ax,y,z, .438,.43,-.004, .044,.115,.041), .03);
-    d = smin(d, a, .05);
-  }
-  if(ax > .43 && y < .2 && y > -.16){ // hand: palm forward, thumb out
-    let hd = ell(ax,y,z, .515,.03,.045, .04,.062,.016);
-    hd = smin(hd, cap(ax,y,z, .497,.14,.035, .512,.07,.044, .029,.03), .02);
-    for(let f=0;f<4;f++){
-      const fx = .489 + f*.0185, fl = FL[f];
-      hd = smin(hd, cap(ax,y,z, fx,-.02,.046, fx+.005*(f-1.5),-.02-fl,.052, .0098,.0076), .011);
-    }
-    hd = smin(hd, cap(ax,y,z, .548,.04,.054, .584,-.032,.076, .012,.009), .014);
-    d = smin(d, hd, .025);
-  }
-  if(y < .26){ // legs
-    let l = cap(ax,y,z, .112,.03,0, .128,-.78,.015, .104,.06);
-    l = smin(l, ell(ax,y,z, .13,-.33,.035, .074,.24,.07), .05);
-    l = smin(l, ell(ax,y,z, .128,-.785,.035, .05,.058,.045), .03);
-    l = smin(l, cap(ax,y,z, .128,-.78,.015, .128,-1.56,-.02, .056,.033), .03);
-    l = smin(l, ell(ax,y,z, .13,-1.0,-.035, .054,.17,.055), .04);
-    if(y < -1.48){
-      let ft = ell(ax,y,z, .128,-1.635,-.035, .04,.045,.05);
-      ft = smin(ft, cap(ax,y,z, .128,-1.645,0, .148,-1.665,.15, .036,.026), .03);
-      ft = smin(ft, ell(ax,y,z, .152,-1.672,.168, .045,.018,.03), .02);
-      l = smin(l, ft, .03);
-    }
-    d = smin(d, l, .06);
-  }
-  return d;
+const SEEDS = HDR.seeds, HEART = new THREE.Vector3(...SEEDS.heart);
+const GRID = HDR.grid, OCC = view(GRID.occ), [GX, GY, GZ] = GRID.dims, [OX, OY, OZ] = GRID.origin, VX = GRID.voxel;
+function inside(x, y, z){
+  const i = Math.floor((x-OX)/VX), j = Math.floor((y-OY)/VX), k = Math.floor((z-OZ)/VX);
+  if(i < 0 || j < 0 || k < 0 || i >= GX || j >= GY || k >= GZ) return 0;
+  const id = (i*GY + j)*GZ + k; return (OCC[id>>3] >> (id & 7)) & 1;
 }
-const FL = [.086,.1,.095,.076];
-const _g = [0,0,0];
-function grad(x,y,z){
-  const e = .002;
-  const gx = body(x+e,y,z)-body(x-e,y,z), gy = body(x,y+e,z)-body(x,y-e,z), gz = body(x,y,z+e)-body(x,y,z-e);
-  const l = Math.hypot(gx,gy,gz) || 1; _g[0]=gx/l; _g[1]=gy/l; _g[2]=gz/l; return _g;
-}
-const HEART = new THREE.Vector3(.052, .8, .035);
+const deep = (x, y, z) => inside(x, y, z) && inside(x+VX, y, z) && inside(x-VX, y, z) && inside(x, y, z+VX) && inside(x, y, z-VX) && inside(x, y+VX, z) && inside(x, y-VX, z);
+const FLOOR_Y = HDR.groups.skin.min[1] - .005;
 
-/* interior attractors + sparse skin dust */
-const NSKIN = small ? 6000 : 9000, NATT = small ? 11000 : 15000;
-const skinP = [], skinN = [], att = [];
-{
-  const ar = seeded(20261217), arnd = (a,b) => a+ar()*(b-a);
-  let guard = 0;
-  while(att.length/3 < NATT && guard < 2e6){
-    guard++;
-    const x = arnd(-.62,.62), y = arnd(-1.7,1.67), z = arnd(-.26,.26);
-    if(body(x,y,z) < -.008){ const hx=x-HEART.x, hy=y-HEART.y, hz=z-HEART.z; if(hx*hx+hy*hy+hz*hz > .01) att.push(x,y,z); }
-  }
-  guard = 0;
-  while(skinP.length/3 < NSKIN && guard < 2e6){
-    guard++;
-    const x = rnd(-.62,.62), y = rnd(-1.7,1.67), z = rnd(-.26,.26);
-    const d = body(x,y,z);
-    if(Math.abs(d) < .008){ const g = grad(x,y,z); skinP.push(x-g[0]*d, y-g[1]*d, z-g[2]*d); skinN.push(g[0],g[1],g[2]); }
-  }
-}
-/* contour slices (marching squares), like a medical scan */
-const conP = [], conN = [];
-{
-  const X0 = -.64, Z0 = -.25, DX = .011, NX = 117, NZ = 46, STEP = .032;
-  const v = new Float32Array(NX*NZ);
-  const TAB = [[],[3,0],[0,1],[3,1],[1,2],[3,0,1,2],[0,2],[3,2],[2,3],[0,2],[0,1,2,3],[1,2],[1,3],[0,1],[0,3],[]];
-  const ex = [0,0,0,0], ez = [0,0,0,0];
-  for(let y = -1.685; y < 1.66; y += STEP){
-    for(let i=0;i<NX;i++) for(let j=0;j<NZ;j++) v[i*NZ+j] = body(X0+i*DX, y, Z0+j*DX);
-    for(let i=0;i<NX-1;i++) for(let j=0;j<NZ-1;j++){
-      const a = v[i*NZ+j], b = v[(i+1)*NZ+j], c = v[(i+1)*NZ+j+1], e = v[i*NZ+j+1];
-      const k = (a<0) | (b<0)<<1 | (c<0)<<2 | (e<0)<<3;
-      if(k === 0 || k === 15) continue;
-      const x0 = X0+i*DX, z0 = Z0+j*DX;
-      ex[0] = x0 + DX*a/(a-b); ez[0] = z0;
-      ex[1] = x0 + DX;         ez[1] = z0 + DX*b/(b-c);
-      ex[2] = x0 + DX*e/(e-c); ez[2] = z0 + DX;
-      ex[3] = x0;              ez[3] = z0 + DX*a/(a-e);
-      const t = TAB[k];
-      for(let q=0;q<t.length;q+=2){
-        const p0 = t[q], p1 = t[q+1];
-        const g = grad((ex[p0]+ex[p1])/2, y, (ez[p0]+ez[p1])/2);
-        conP.push(ex[p0], y, ez[p0], ex[p1], y, ez[p1]);
-        conN.push(g[0],g[1],g[2], g[0],g[1],g[2]);
-      }
-    }
-  }
-}
-
-/* ================= renderer ================= */
+/* ================= renderer & scene ================= */
 const canvas = $('stage');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
 let pr = Math.min(devicePixelRatio||1, 1.75);
@@ -199,206 +111,212 @@ renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
-{
-  const c = document.createElement('canvas'); c.width = 256; c.height = 512;
-  const g = c.getContext('2d');
-  const gr = g.createRadialGradient(128,170,8,128,240,330);
-  gr.addColorStop(0,'#1c0b0f'); gr.addColorStop(.45,'#0e0a0b'); gr.addColorStop(1,'#060506');
-  g.fillStyle = gr; g.fillRect(0,0,256,512);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
-}
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
-const camera = new THREE.PerspectiveCamera(36, innerWidth/innerHeight, .05, 100);
-camera.position.set(0, .05, 6);
+const BG = new THREE.Color(0x060508); scene.background = BG;
+scene.fog = new THREE.FogExp2(0x060508, .045);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+const camera = new THREE.PerspectiveCamera(34, innerWidth/innerHeight, .02, 80);
+camera.position.set(0, .2, 7);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = .06; controls.enablePan = false;
-controls.minDistance = 1.2; controls.maxDistance = 14; controls.target.set(0, -.05, 0);
+controls.minDistance = .45; controls.maxDistance = 14; controls.maxPolarAngle = 1.58;
+controls.target.set(0, -.1, 0);
 let userTouchedAt = -1e9;
 controls.addEventListener('start', () => userTouchedAt = performance.now());
 controls.addEventListener('end', () => userTouchedAt = performance.now());
-scene.add(new THREE.HemisphereLight(0xffd6de, 0x1a0208, .4));
-const key = new THREE.DirectionalLight(0xffffff, .8); key.position.set(2,3,4); scene.add(key);
-const heartLight = new THREE.PointLight(0xff2244, 3, 2.2, 1.6); heartLight.position.copy(HEART); scene.add(heartLight);
+scene.add(new THREE.HemisphereLight(0xffe2e8, 0x08030a, .35));
+const key = new THREE.DirectionalLight(0xffffff, .9); key.position.set(1.5, 3, 4); scene.add(key);
+const heartLight = new THREE.PointLight(0xff2244, 1.5, 1.6, 1.6); heartLight.position.copy(HEART).add(new THREE.Vector3(0, 0, .12)); scene.add(heartLight);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth/2, innerHeight/2), .65, .45, .86);
-composer.addPass(bloom); composer.addPass(new OutputPass()); composer.setPixelRatio(pr);
-
-/* shared pulse uniforms */
-const NB = 6;
-const U = {uTime:{value:0}, uBeats:{value:Array.from({length:NB}, () => new THREE.Vector2(-99, 0))}, uSpeed:{value:2.3}, uPR:{value:pr}, uHeart:{value:HEART}};
-let beatSlot = 0;
-
-/* ================= skin: contour slices + dust ================= */
-U.uScan = {value:-9};
-const skinVS = (size) => `uniform float uTime;uniform float uScan;uniform vec2 uBeats[${NB}];uniform vec3 uHeart;uniform float uPR;varying float vA;varying vec3 vC;
-    void main(){
-      vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;
-      vec3 n=normalize(normalMatrix*normal);vec3 v=normalize(-mv.xyz);float rim=1.-abs(dot(n,v));
-      float d=distance(position,uHeart);float w=0.;
-      for(int k=0;k<${NB};k++){float dt=uTime-uBeats[k].x;float f=dt*1.9-d;w+=uBeats[k].y*exp(-f*f*26.)*step(0.,dt);}
-      w*=exp(-d*.5);
-      float sy=(position.y-uScan)/.045;float sc=exp(-sy*sy);
-      vA=${size?'.02+pow(rim,3.)*.3':'.022+pow(rim,2.6)*.5'}+sc*.5+w*.45;
-      vC=mix(vec3(.76,.8,.88),vec3(1.,.27,.33),clamp(w*1.3,0.,1.));
-      vC=mix(vC,vec3(1.,.96,.92),sc*.6);
-      ${size?'gl_PointSize=uPR*(1.3+rim)*(6./-mv.z);':''}
-    }`;
-{
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(conP, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(conN, 3));
-  const m = new THREE.ShaderMaterial({uniforms:U, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
-    vertexShader: skinVS(false), fragmentShader:`varying float vA;varying vec3 vC;void main(){gl_FragColor=vec4(vC*vA,1.);}`});
-  const lines = new THREE.LineSegments(g, m); lines.frustumCulled = false; scene.add(lines);
-}
-{
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(skinP, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(skinN, 3));
-  const m = new THREE.ShaderMaterial({uniforms:U, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
-    vertexShader: skinVS(true), fragmentShader:`varying float vA;varying vec3 vC;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.1,d);if(a<.02)discard;gl_FragColor=vec4(vC*vA*a,1.);}`});
-  const dust = new THREE.Points(g, m); dust.frustumCulled = false; scene.add(dust);
-}
-/* floor glow */
-{
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d'); const gr = g.createRadialGradient(64,64,0,64,64,64);
-  gr.addColorStop(0,'rgba(236,200,200,.22)'); gr.addColorStop(.45,'rgba(120,40,50,.08)'); gr.addColorStop(1,'rgba(0,0,0,0)');
-  g.fillStyle = gr; g.fillRect(0,0,128,128);
-  const t = new THREE.CanvasTexture(c);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.2), new THREE.MeshBasicMaterial({map:t, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending}));
-  floor.rotation.x = -Math.PI/2; floor.position.y = -1.72; scene.add(floor);
-}
-/* drifting motes */
-const pMat = new THREE.ShaderMaterial({
-  uniforms:{uPR:U.uPR},
-  vertexShader:`attribute vec3 aColor;attribute float aSize;attribute float aAlpha;varying vec3 vC;varying float vA;uniform float uPR;
-  void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=aSize*uPR*(420./-mv.z);vC=aColor;vA=aAlpha;}`,
-  fragmentShader:`varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,0.,d);a*=a;if(a<.01)discard;gl_FragColor=vec4(vC*a*vA,1.);}`,
-  transparent:true, depthWrite:false, blending:THREE.AdditiveBlending
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth/2, innerHeight/2), .6, .45, .82);
+composer.addPass(bloom); composer.addPass(new OutputPass());
+const finish = new ShaderPass({
+  uniforms:{tDiffuse:{value:null}, uTime:{value:0}, uRes:{value:new THREE.Vector2(1,1)}},
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform sampler2D tDiffuse;uniform float uTime;uniform vec2 uRes;varying vec2 vUv;
+  void main(){vec2 d=vUv-.5;float r2=dot(d,d);float ca=.006*r2;
+    vec3 c=vec3(texture2D(tDiffuse,vUv+d*ca).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-d*ca).b);
+    c*=1.-smoothstep(.12,.62,r2)*.5;
+    float n=fract(sin(dot(floor(vUv*uRes)+fract(uTime*7.)*97.,vec2(12.9898,78.233)))*43758.5453);
+    c+=(n-.5)*.03;gl_FragColor=vec4(c,1.);}`
 });
-function cloud(n){
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(n),1));
-  g.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n),1).setUsage(THREE.DynamicDrawUsage));
-  const p = new THREE.Points(g, pMat); p.frustumCulled = false; return p;
-}
-const motes = cloud(260); scene.add(motes);
-{
-  const a = motes.geometry.attributes;
-  for(let i=0;i<260;i++){
-    const r = rnd(1.6, 7), th = rnd(0, Math.PI*2);
-    a.position.array.set([Math.cos(th)*r, rnd(-3,3.5), Math.sin(th)*r - 1], i*3);
-    a.aColor.array.set(Math.random() < .3 ? [1,.35,.4] : [.75,.75,.8], i*3);
-    a.aSize.array[i] = rnd(.01,.04); a.aAlpha.array[i] = rnd(.1,.4);
-  }
-}
+composer.addPass(finish); composer.setPixelRatio(pr);
 
-/* ================= heart ================= */
-function heartGeometry(){
-  const g = new THREE.SphereGeometry(1, 64, 48), p = g.attributes.position;
-  const F = (x,y,z) => { const a = x*x + 2.25*y*y + z*z - 1; return a*a*a - x*x*z*z*z - .1125*y*y*z*z*z; };
-  const v = new THREE.Vector3();
-  for(let i=0;i<p.count;i++){
-    v.fromBufferAttribute(p, i);
-    const dx = v.x, dy = v.z, dz = v.y; // heart formula is z-up
-    let lo = 0, hi = 2;
-    for(let k=0;k<26;k++){ const m = (lo+hi)/2; F(dx*m, dy*m, dz*m) < 0 ? lo = m : hi = m; }
-    p.setXYZ(i, v.x*lo, v.y*lo, v.z*lo);
-  }
-  g.computeVertexNormals(); return g;
-}
-const heartMat = new THREE.MeshPhysicalMaterial({color:0x6e0414, emissive:0xff1a3d, emissiveIntensity:.6, roughness:.28, clearcoat:1, clearcoatRoughness:.12, sheen:.6, sheenColor:new THREE.Color(0xff6a80)});
-const heart = new THREE.Mesh(heartGeometry(), heartMat);
-const heartPivot = new THREE.Group(); heartPivot.position.copy(HEART); heartPivot.rotation.set(.15, -.35, .42);
-heart.scale.setScalar(.078); heartPivot.add(heart); scene.add(heartPivot);
+/* ================= shared uniforms ================= */
+const NB = 8;
+const U = {uTime:{value:0}, uBeats:{value:Array.from({length:NB}, () => new THREE.Vector2(-99, 0))}, uSpeed:{value:2.4},
+  uHeart:{value:HEART}, uFront:{value:0}, uScan:{value:-9}, uSkin:{value:1}, uBreath:{value:0}, uLevel:{value:0},
+  uAtr:{value:0}, uVen:{value:0}, uBlood:{value:new THREE.Color('#d8203a')}, uPR:{value:pr}, uBg:{value:BG}};
+let beatSlot = 0;
+const WAVE = (speed, width) => `float wave(float d){float w=0.;for(int k=0;k<${NB};k++){float dt=uTime-uBeats[k].x;float f=dt*${speed}-d;w+=uBeats[k].y*exp(-f*f*${width})*step(0.,dt)*exp(-dt*.5);}return w;}`;
+const UDECL = `uniform float uTime;uniform vec2 uBeats[${NB}];uniform vec3 uHeart;uniform float uFront;uniform float uScan;uniform float uSkin;uniform float uBreath;uniform float uLevel;uniform float uAtr;uniform float uVen;uniform vec3 uBlood;`;
 
-/* ================= vessels (space colonization) ================= */
+/* ================= skin: holographic scan ================= */
+const skinGeo = geometry(HDR.groups.skin);
+const skinMat = new THREE.ShaderMaterial({
+  uniforms:U, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide,
+  vertexShader:`varying vec3 vW;varying vec3 vN;varying vec3 vV;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);vV=cameraPosition-w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`${UDECL}varying vec3 vW;varying vec3 vN;varying vec3 vV;${WAVE('1.9', '30.')}
+  void main(){
+    float rim=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.4);
+    float y=vW.y/.03;float ln=1.-min(abs(fract(y-.5)-.5)/fwidth(y),1.);
+    float sy=(vW.y-uScan)/.05;float sc=exp(-sy*sy);
+    float d=distance(vW,uHeart);float w=wave(d)*exp(-d*.45);
+    float a=(.005+rim*.2+ln*(.028+rim*.26)+sc*(.1+rim*.3)+w*.35)*uSkin;
+    vec3 c=mix(vec3(.62,.72,.95),vec3(1.,.3,.36),clamp(w*1.4,0.,1.));c=mix(c,vec3(1.,.96,.92),sc*.55);
+    gl_FragColor=vec4(c*a,1.);}`
+});
+const skin = new THREE.Mesh(skinGeo, skinMat); skin.renderOrder = 5; scene.add(skin);
+
+/* ================= heart: atria then ventricles ================= */
+const heartGeo = geometry(HDR.groups.heart);
+const heartMat = new THREE.MeshPhysicalMaterial({color:0x5a0a14, roughness:.32, clearcoat:1, clearcoatRoughness:.15, sheen:.7, sheenColor:new THREE.Color(0xff8090), envMapIntensity:.9});
+heartMat.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, U);
+  sh.vertexShader = `attribute float aTag;${UDECL}varying float vTag;\n` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    vTag = aTag;
+    float c = aTag < 1.5 ? uAtr*.09 : (aTag < 3.5 ? uVen*.13 : uVen*.06);
+    vec3 cdir = transformed - uHeart;
+    transformed = uHeart + cdir*(1. - c) + normal*(.004*sin(uTime*1.3 + position.y*90.));`);
+  sh.fragmentShader = `${UDECL}varying float vTag;\n` + sh.fragmentShader
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 hc = vTag < .5 || (vTag > 1.5 && vTag < 2.5) ? vec3(.24,.05,.16) : (vTag > 3.5 && vTag < 4.5 ? vec3(.55,.42,.4) : vec3(.5,.04,.07));
+      diffuseColor.rgb = hc;`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      float fr = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.);
+      float act = vTag < 1.5 ? uAtr : uVen;
+      vec3 glow = vTag < .5 || (vTag > 1.5 && vTag < 2.5) ? vec3(.5,.18,.9) : uBlood;
+      totalEmissiveRadiance += glow*(.06 + act*.8 + uLevel*.12) + glow*fr*.35;`);
+};
+const heart = new THREE.Mesh(heartGeo, heartMat); scene.add(heart);
+
+/* ================= real vessels: arteries red, veins blue, revealed by the perfusion front ================= */
+const vesGeo = geometry(HDR.groups.vessels);
+{ const P = vesGeo.attributes.position.array, D = new Float32Array(P.length/3); let mx = 0;
+  for(let i=0;i<D.length;i++){ D[i] = Math.hypot(P[i*3]-HEART.x, P[i*3+1]-HEART.y, P[i*3+2]-HEART.z); if(D[i] > mx) mx = D[i]; }
+  vesGeo.setAttribute('aDist', new THREE.BufferAttribute(D, 1)); vesGeo.userData.max = mx; }
+const FRONT_MAX = vesGeo.userData.max + .05;
+const vesMat = new THREE.MeshPhysicalMaterial({color:0x2a0a10, roughness:.35, clearcoat:.8, clearcoatRoughness:.2, envMapIntensity:.8});
+vesMat.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, U);
+  sh.vertexShader = `attribute float aTag;attribute float aDist;varying float vTag;varying float vDist;\n` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvTag=aTag;vDist=aDist;`);
+  sh.fragmentShader = `${UDECL}varying float vTag;varying float vDist;${WAVE('2.4', '9.')}\n` + sh.fragmentShader
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 vc = vTag < .5 ? uBlood : vec3(.16,.3,.95);
+      float on = 1. - smoothstep(uFront - .1, uFront, vDist);
+      diffuseColor.rgb = mix(vec3(.03,.03,.04), vc*.35, on);`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      float fr = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.);
+      float edge = exp(-pow((vDist - uFront)/.05, 2.)) * step(.01, uFront) * step(uFront, ${FRONT_MAX.toFixed(3)});
+      float pw = vTag < .5 ? wave(vDist) : wave(1.4 - vDist*.8);
+      totalEmissiveRadiance += vc*on*(.25 + fr*.7 + pw*1.6 + uLevel*.2) + vec3(1.,.75,.7)*edge*1.4 + vc*fr*.05*(1.-on);`);
+};
+const vesselsReal = new THREE.Mesh(vesGeo, vesMat); scene.add(vesselsReal);
+
+/* ================= airways: glassy tree that breathes with your speech ================= */
+const airGeo = geometry(HDR.groups.airways);
+const AIR_TOP = new THREE.Vector3((HDR.groups.airways.min[0]+HDR.groups.airways.max[0])/2, HDR.groups.airways.max[1]*.97 + HDR.groups.airways.min[1]*.03, (HDR.groups.airways.min[2]+HDR.groups.airways.max[2])/2);
+const airMat = new THREE.ShaderMaterial({
+  uniforms:{...U, uTop:{value:AIR_TOP}}, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+  vertexShader:`uniform float uBreath;uniform vec3 uTop;varying vec3 vN;varying vec3 vV;varying float vY;
+    void main(){vec3 p=position;vec3 d=p-uTop;p=uTop+vec3(d.x*(1.+uBreath*.07),d.y*(1.+uBreath*.035),d.z*(1.+uBreath*.06));
+    vec4 w=modelMatrix*vec4(p,1.);vN=normalize(mat3(modelMatrix)*normal);vV=cameraPosition-w.xyz;vY=d.y;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`uniform float uBreath;uniform float uSkin;varying vec3 vN;varying vec3 vV;varying float vY;
+    void main(){float fr=pow(1.-abs(dot(normalize(vN),normalize(vV))),1.8);
+      float a=(.03+fr*.3)*(.55+uBreath*.6)*(.6+uSkin*.4);gl_FragColor=vec4(vec3(.62,.86,1.)*a,1.);}`
+});
+const airways = new THREE.Mesh(airGeo, airMat); airways.renderOrder = 4; scene.add(airways);
+
+/* ================= generated vessels: space colonization from the ends of the real arteries ================= */
 const MAXN = small ? 12000 : 16000;
-const NXa = new Float32Array(MAXN*3), NPar = new Int32Array(MAXN), NDist = new Float32Array(MAXN), NRad = new Float32Array(MAXN), NVf = new Float32Array(MAXN), NCnt = new Float32Array(MAXN);
+const NXa = new Float32Array(MAXN*3), NPar = new Int32Array(MAXN), NDist = new Float32Array(MAXN), NRad = new Float32Array(MAXN), NVf = new Float32Array(MAXN), NCnt = new Float32Array(MAXN), NSeg = new Int32Array(MAXN);
 const kids = []; let nN = 0;
-const vesselMat = new THREE.MeshStandardMaterial({color:0xffffff, roughness:.35, metalness:.1, envMapIntensity:.6});
-vesselMat.onBeforeCompile = sh => {
-  Object.assign(sh.uniforms, {uTime:U.uTime, uBeats:U.uBeats, uSpeed:U.uSpeed});
-  sh.vertexShader = 'attribute float aDist;attribute float aBorn;varying float vDist;varying float vBorn;\n' +
-    sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDist=aDist;vBorn=aBorn;');
-  sh.fragmentShader = `uniform float uTime;uniform float uSpeed;uniform vec2 uBeats[${NB}];varying float vDist;varying float vBorn;\n` +
-    sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-    float wv=0.;
-    for(int k=0;k<${NB};k++){float dt=uTime-uBeats[k].x;float f=dt*uSpeed-vDist;wv+=uBeats[k].y*exp(-f*f*12.)*step(0.,dt);}
-    wv*=exp(-vDist*.2)*smoothstep(.0,.45,vDist);
-    float bn=clamp((uTime-vBorn)/1.5,0.,1.);
+const genMat = new THREE.MeshPhysicalMaterial({color:0x4a0a14, roughness:.3, clearcoat:.8, clearcoatRoughness:.2, envMapIntensity:.8});
+genMat.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, U);
+  sh.vertexShader = 'attribute float aDist;attribute float aBorn;varying float vDist;varying float vBorn;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDist=aDist;vBorn=aBorn;');
+  sh.fragmentShader = `${UDECL}varying float vDist;varying float vBorn;${WAVE('2.4', '9.')}\n` + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
     #ifdef USE_COLOR
-    totalEmissiveRadiance+=vColor*(.18+wv*1.25+(1.-bn)*1.3);
+    float fr = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.);
+    float bn = clamp((uTime - vBorn)/1.5, 0., 1.);
+    totalEmissiveRadiance += vColor*(.22 + fr*.75 + wave(vDist)*1.5*exp(-vDist*.12) + (1.-bn)*1.4 + uLevel*.15);
     #endif`);
 };
 const vg = new THREE.CylinderGeometry(1, 1, 1, 7, 1, true);
-const aDist = new THREE.InstancedBufferAttribute(new Float32Array(MAXN), 1).setUsage(THREE.DynamicDrawUsage);
-const aBorn = new THREE.InstancedBufferAttribute(new Float32Array(MAXN), 1).setUsage(THREE.DynamicDrawUsage);
-vg.setAttribute('aDist', aDist); vg.setAttribute('aBorn', aBorn);
-const vessels = new THREE.InstancedMesh(vg, vesselMat, MAXN);
-vessels.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-vessels.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXN*3), 3).setUsage(THREE.DynamicDrawUsage);
-vessels.count = 0; vessels.frustumCulled = false; scene.add(vessels);
+const aDistI = new THREE.InstancedBufferAttribute(new Float32Array(MAXN), 1).setUsage(THREE.DynamicDrawUsage);
+const aBornI = new THREE.InstancedBufferAttribute(new Float32Array(MAXN), 1).setUsage(THREE.DynamicDrawUsage);
+vg.setAttribute('aDist', aDistI); vg.setAttribute('aBorn', aBornI);
+const gen = new THREE.InstancedMesh(vg, genMat, MAXN);
+gen.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+gen.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXN*3), 3).setUsage(THREE.DynamicDrawUsage);
+gen.count = 0; gen.frustumCulled = false; scene.add(gen);
 let lo = Infinity, hi = -1;
-function flushVessels(){
-  if(hi < 0) return; const n = hi-lo+1;
-  for(const [a, s] of [[vessels.instanceMatrix,16],[vessels.instanceColor,3],[aDist,1],[aBorn,1]]){ a.clearUpdateRanges(); a.addUpdateRange(lo*s, n*s); a.needsUpdate = true; }
+function flushGen(){
+  if(hi < 0) return; const n = hi - lo + 1;
+  for(const [a, s] of [[gen.instanceMatrix,16],[gen.instanceColor,3],[aDistI,1],[aBornI,1]]){ a.clearUpdateRanges(); a.addUpdateRange(lo*s, n*s); a.needsUpdate = true; }
   lo = Infinity; hi = -1;
 }
-const STOPS = ['#3d0010','#7a0619','#b80d2b','#e8173a','#ff4a4a','#ff8a5c'].map(c => new THREE.Color(c));
+const STOPS = ['#4a0613','#8e0a22','#c8102e','#ec1f3c','#ff4a4a','#ff7a55'].map(c => new THREE.Color(c));
 function blood(t, out){ t = clamp(t)*(STOPS.length-1); const i = Math.min(STOPS.length-2, Math.floor(t)); return out.copy(STOPS[i]).lerp(STOPS[i+1], t-i); }
 
-/* node grid + attractor grid */
+/* attractors: deep inside the real skin, denser in the limbs and head than around the organs */
+const att = [];
+{
+  const ar = seeded(20261217), NATT = small ? 9000 : 12000; let guard = 0;
+  const [x0, y0, z0] = HDR.groups.skin.min, [x1, y1, z1] = HDR.groups.skin.max;
+  while(att.length/3 < NATT && guard < 3e6){
+    guard++;
+    const x = x0 + ar()*(x1-x0), y = y0 + ar()*(y1-y0), z = z0 + ar()*(z1-z0);
+    if(!deep(x, y, z)) continue;
+    const trunk = Math.abs(x) < .3 && y > -.15 && y < 1.15;
+    if(trunk && ar() > .3) continue;
+    const dh = Math.hypot(x-HEART.x, y-HEART.y, z-HEART.z); if(dh < .16) continue;
+    att.push(x, y, z);
+  }
+}
+const NATTR = att.length/3, aAlive = new Uint8Array(NATTR); let aliveCount = 0, aliveList = [];
 const CS = .26, ngrid = new Map(), agrid = new Map();
 const keyOf = (x,y,z) => ((Math.floor(x/CS)+64)*512 + (Math.floor(y/CS)+64))*512 + (Math.floor(z/CS)+64);
-const NATTR = att.length/3, aAlive = new Uint8Array(NATTR); let aliveCount = 0, aliveList = [];
 for(let i=0;i<NATTR;i++){ const k = keyOf(att[i*3],att[i*3+1],att[i*3+2]); (agrid.get(k) || agrid.set(k,[]).get(k)).push(i); }
 const accX = new Float32Array(MAXN), accY = new Float32Array(MAXN), accZ = new Float32Array(MAXN), accN = new Uint16Array(MAXN);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _d = new THREE.Vector3(), _a = new THREE.Vector3(), _c = new THREE.Color();
-const UP = new THREE.Vector3(0,1,0);
-function addNode(parent, x, y, z, r, col, now, rd = r){
+const UP = new THREE.Vector3(0, 1, 0);
+const ROOTS = ['armL','armR','headL','headR','legs'].map(k => ({p:new THREE.Vector3(...SEEDS[k]), dist:0, node:-1, r:k === 'legs' ? .016 : .011}));
+for(const r of ROOTS) r.dist = r.p.distanceTo(HEART)*1.25;
+function addNode(parent, x, y, z, r, col, now, rd){
   const i = nN++;
-  NXa[i*3]=x; NXa[i*3+1]=y; NXa[i*3+2]=z; NPar[i]=parent; NRad[i]=r; kids[i] = [];
+  NXa[i*3]=x; NXa[i*3+1]=y; NXa[i*3+2]=z; NPar[i]=parent; NRad[i]=r; kids[i] = []; NSeg[i] = -1;
   const k = keyOf(x,y,z); (ngrid.get(k) || ngrid.set(k,[]).get(k)).push(i);
-  if(parent < 0){ NDist[i] = 0; return i; }
+  if(parent < 0) return i;
   kids[parent].push(i);
-  const px = NXa[parent*3], py = NXa[parent*3+1], pz = NXa[parent*3+2];
-  _a.set(px,py,pz); _p.set(x,y,z); _d.subVectors(_p,_a); const len = _d.length(); _d.divideScalar(len||1);
+  _a.set(NXa[parent*3], NXa[parent*3+1], NXa[parent*3+2]); _p.set(x, y, z); _d.subVectors(_p, _a); const len = _d.length(); _d.divideScalar(len || 1);
   NDist[i] = NDist[parent] + len;
-  const s = vessels.count++;
-  _q.setFromUnitVectors(UP, _d); _s.set(rd, len*1.12, rd); _a.add(_p).multiplyScalar(.5);
-  vessels.setMatrixAt(s, _m.compose(_a, _q, _s));
-  vessels.instanceColor.setXYZ(s, col.r, col.g, col.b);
-  aDist.array[s] = NDist[i]; aBorn.array[s] = now;
+  const s = gen.count++; NSeg[i] = s;
+  _q.setFromUnitVectors(UP, _d); _s.set(rd, len*1.15, rd); _a.add(_p).multiplyScalar(.5);
+  gen.setMatrixAt(s, _m.compose(_a, _q, _s)); gen.instanceColor.setXYZ(s, col.r, col.g, col.b);
+  aDistI.array[s] = NDist[i]; aBornI.array[s] = now;
   if(s < lo) lo = s; if(s > hi) hi = s;
   return i;
 }
-function killNear(x,y,z){
-  const K2 = .027*.027;
-  const ix = Math.floor(x/CS), iy = Math.floor(y/CS), iz = Math.floor(z/CS);
+function killNear(x, y, z){
+  const K2 = .028*.028, ix = Math.floor(x/CS), iy = Math.floor(y/CS), iz = Math.floor(z/CS);
   for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++) for(let c=-1;c<=1;c++){
     const arr = agrid.get(((ix+a+64)*512 + (iy+b+64))*512 + (iz+c+64)); if(!arr) continue;
     for(const j of arr){ if(!aAlive[j]) continue; const dx=att[j*3]-x, dy=att[j*3+1]-y, dz=att[j*3+2]-z; if(dx*dx+dy*dy+dz*dz < K2){ aAlive[j]=0; aliveCount--; } }
   }
 }
-let Dcur = .2; const SEG = .024;
-function scStep(feat, now){
+let Dcur = .22; const SEG = .026;
+function scStep(f, now){
   if(nN >= MAXN-50 || aliveCount <= 0) return 0;
   const touched = [], D2 = Dcur*Dcur;
   if(aliveList.length > aliveCount*1.5 + 50){ let w = 0; for(const j of aliveList) if(aAlive[j]) aliveList[w++] = j; aliveList.length = w; }
   for(const j of aliveList){
     if(!aAlive[j]) continue;
     const ax = att[j*3], ay = att[j*3+1], az = att[j*3+2];
-    const yn = (ay+1.74)/3.43, w = .28 + .72*Math.exp(-((yn-feat.pitchT)*(yn-feat.pitchT))/.07);
+    const yn = (ay+1.7)/3.4, w = .28 + .72*Math.exp(-((yn-f.pitchT)*(yn-f.pitchT))/.07);
     if(sr() > w) continue;
-    const ix = Math.floor(ax/CS), iy = Math.floor(ay/CS), iz = Math.floor(az/CS);
-    const rr = Dcur > CS ? 2 : 1;
+    const ix = Math.floor(ax/CS), iy = Math.floor(ay/CS), iz = Math.floor(az/CS), rr = Dcur > CS ? 2 : 1;
     let best = -1, bd = D2;
     for(let a=-rr;a<=rr;a++) for(let b=-rr;b<=rr;b++) for(let c=-rr;c<=rr;c++){
       const arr = ngrid.get(((ix+a+64)*512 + (iy+b+64))*512 + (iz+c+64)); if(!arr) continue;
@@ -410,177 +328,228 @@ function scStep(feat, now){
     accX[best] += (ax-NXa[best*3])*inv; accY[best] += (ay-NXa[best*3+1])*inv; accZ[best] += (az-NXa[best*3+2])*inv; accN[best]++;
   }
   let added = 0;
-  const col = blood(feat.pitchT*.75 + feat.level*.3, _c);
+  const col = blood(f.pitchT*.7 + f.level*.3, _c);
   for(const n of touched){
     let dx = accX[n] + srnd(-.1,.1)*accN[n], dy = accY[n] + srnd(-.1,.1)*accN[n], dz = accZ[n] + srnd(-.1,.1)*accN[n];
     accX[n] = accY[n] = accZ[n] = 0; accN[n] = 0;
     const l = Math.hypot(dx,dy,dz) || 1;
-    let x = NXa[n*3] + dx/l*SEG, y = NXa[n*3+1] + dy/l*SEG, z = NXa[n*3+2] + dz/l*SEG;
-    const sd = body(x,y,z);
-    if(sd > -.008){ const g = grad(x,y,z); x -= g[0]*(sd+.012); y -= g[1]*(sd+.012); z -= g[2]*(sd+.012); if(body(x,y,z) > 0) continue; }
-    const first = kids[n].length === 0;
+    const x = NXa[n*3] + dx/l*SEG, y = NXa[n*3+1] + dy/l*SEG, z = NXa[n*3+2] + dz/l*SEG;
+    if(!inside(x, y, z)) continue;
     if(kids[n].length >= 3) continue;
-    let r = NRad[n] * (first ? .995 : .7);
-    r = Math.max(.0022, r);
-    const rd = .0021 * (.8 + feat.level*.45);
-    NVf[nN] = .8 + feat.level*.45;
-    addNode(n, x, y, z, r, col, now, rd);
-    killNear(x, y, z);
-    added++;
+    const r = Math.max(.002, NRad[n]*(kids[n].length === 0 ? .995 : .7));
+    NVf[nN] = .8 + f.level*.45;
+    addNode(n, x, y, z, r, col, now, .002*NVf[nN]);
+    killNear(x, y, z); added++;
     if(nN >= MAXN-50) break;
   }
-  Dcur = added ? .2 : Math.min(Dcur*1.35, .9);
+  Dcur = added ? .22 : Math.min(Dcur*1.35, .9);
   return added;
 }
-/* Murray-like radii: a vessel is as thick as the tree it feeds */
 function recomputeRadii(){
   NCnt.fill(1, 0, nN);
-  for(let i=nN-1;i>0;i--) NCnt[NPar[i]] += NCnt[i];
-  for(let i=1;i<nN;i++){
-    const p = NPar[i], s = i-1;
-    const r = Math.min(.019, .0021*Math.pow(NCnt[i], .43)) * NVf[i];
+  for(let i=nN-1;i>=0;i--) if(NPar[i] >= 0) NCnt[NPar[i]] += NCnt[i];
+  for(let i=0;i<nN;i++){
+    const p = NPar[i], s = NSeg[i]; if(p < 0 || s < 0) continue;
+    const r = Math.min(.017, .002*Math.pow(NCnt[i], .43)) * NVf[i];
     _a.set(NXa[p*3],NXa[p*3+1],NXa[p*3+2]); _p.set(NXa[i*3],NXa[i*3+1],NXa[i*3+2]);
     _d.subVectors(_p,_a); const len = _d.length(); _d.divideScalar(len||1);
-    _q.setFromUnitVectors(UP, _d); _s.set(r, len*1.12 + r*.6, r); _a.add(_p).multiplyScalar(.5);
-    vessels.setMatrixAt(s, _m.compose(_a, _q, _s));
+    _q.setFromUnitVectors(UP, _d); _s.set(r, len*1.15 + r*.6, r); _a.add(_p).multiplyScalar(.5);
+    gen.setMatrixAt(s, _m.compose(_a, _q, _s));
   }
-  if(lo > 0) lo = 0; if(hi < nN-2) hi = nN-2;
-}
-function resetVessels(seed){
-  sr = seeded(seed); scAcc = 0; voiceTime = 0; colNow.set('#d8203a'); cNext.fill(-1);
-  nN = 0; vessels.count = 0; ngrid.clear(); kids.length = 0; aliveCount = NATTR; aAlive.fill(1); aliveList = Array.from({length:NATTR}, (_, i) => i);
-  accX.fill(0); accY.fill(0); accZ.fill(0); accN.fill(0); Dcur = .2; filledToast = false;
-  addNode(-1, HEART.x, HEART.y+.02, HEART.z, .017, _c, 0);
+  if(gen.count){ lo = 0; hi = gen.count - 1; }
 }
 
-/* ================= blood cells ================= */
-const NCELL = small ? 380 : 600;
-const cells = cloud(NCELL); scene.add(cells);
-const cCur = new Int32Array(NCELL), cNext = new Int32Array(NCELL), cT = new Float32Array(NCELL), cSp = new Float32Array(NCELL);
-cNext.fill(-1);
+/* ================= blood cells along the generated tree ================= */
+const NCELL = small ? 360 : 560;
+const cells = new THREE.Points(new THREE.BufferGeometry(), new THREE.ShaderMaterial({
+  uniforms:{uPR:U.uPR}, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+  vertexShader:`attribute vec3 aColor;attribute float aSize;attribute float aAlpha;varying vec3 vC;varying float vA;uniform float uPR;
+  void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=aSize*uPR*(420./-mv.z);vC=aColor;vA=aAlpha;}`,
+  fragmentShader:`varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,0.,d);a*=a;if(a<.01)discard;gl_FragColor=vec4(vC*a*vA,1.);}`
+}));
+for(const [n, s] of [['position',3],['aColor',3],['aSize',1],['aAlpha',1]]) cells.geometry.setAttribute(n, new THREE.BufferAttribute(new Float32Array(NCELL*s), s).setUsage(THREE.DynamicDrawUsage));
+cells.frustumCulled = false; scene.add(cells);
+const cCur = new Int32Array(NCELL), cNext = new Int32Array(NCELL).fill(-1), cT = new Float32Array(NCELL), cSp = new Float32Array(NCELL);
 function updateCells(dt, surge, col){
-  const P = cells.geometry.attributes.position.array, A = cells.geometry.attributes.aAlpha.array, C = cells.geometry.attributes.aColor.array, S = cells.geometry.attributes.aSize.array;
+  const a = cells.geometry.attributes, P = a.position.array, A = a.aAlpha.array, C = a.aColor.array, S = a.aSize.array;
+  const roots = ROOTS.filter(r => r.node >= 0 && kids[r.node].length);
   for(let i=0;i<NCELL;i++){
     if(cNext[i] < 0){
-      if(nN < 6 || Math.random() > .04 + surge*.3){ A[i] = 0; continue; }
-      cCur[i] = 0; const k0 = kids[0]; if(!k0.length){ A[i]=0; continue; }
+      if(!roots.length || Math.random() > .04 + surge*.3){ A[i] = 0; continue; }
+      const r = roots[(Math.random()*roots.length)|0]; cCur[i] = r.node; const k0 = kids[r.node];
       cNext[i] = k0[(Math.random()*k0.length)|0]; cT[i] = 0; cSp[i] = rnd(.6, 1.3);
-      C[i*3] = col.r*2.4; C[i*3+1] = col.g*2.4; C[i*3+2] = col.b*2.4; S[i] = rnd(.018,.034);
+      C[i*3] = col.r*2.2; C[i*3+1] = col.g*2.2; C[i*3+2] = col.b*2.2; S[i] = rnd(.014,.026);
     }
     cT[i] += dt*(.35 + surge*2.6)*cSp[i]/SEG;
-    while(cT[i] >= 1 && cNext[i] >= 0){
-      cT[i] -= 1; cCur[i] = cNext[i];
-      const k = kids[cCur[i]];
-      cNext[i] = k && k.length ? k[(Math.random()*k.length)|0] : -1;
-    }
+    while(cT[i] >= 1 && cNext[i] >= 0){ cT[i] -= 1; cCur[i] = cNext[i]; const k = kids[cCur[i]]; cNext[i] = k && k.length ? k[(Math.random()*k.length)|0] : -1; }
     if(cNext[i] < 0){ A[i] = 0; continue; }
-    const a = cCur[i], b = cNext[i], t = cT[i];
-    P[i*3] = lerp(NXa[a*3], NXa[b*3], t); P[i*3+1] = lerp(NXa[a*3+1], NXa[b*3+1], t); P[i*3+2] = lerp(NXa[a*3+2], NXa[b*3+2], t);
-    A[i] = .9 * Math.min(1, NDist[b]*3);
+    const p = cCur[i], q = cNext[i], t = cT[i];
+    P[i*3] = lerp(NXa[p*3], NXa[q*3], t); P[i*3+1] = lerp(NXa[p*3+1], NXa[q*3+1], t); P[i*3+2] = lerp(NXa[p*3+2], NXa[q*3+2], t);
+    A[i] = .85;
   }
-  const at = cells.geometry.attributes;
-  at.position.needsUpdate = at.aAlpha.needsUpdate = at.aColor.needsUpdate = at.aSize.needsUpdate = true;
+  a.position.needsUpdate = a.aAlpha.needsUpdate = a.aColor.needsUpdate = a.aSize.needsUpdate = true;
+}
+
+/* ================= mirror floor with heartbeat ripples ================= */
+const mirror = new THREE.Group(); mirror.scale.y = -1; mirror.position.y = 2*FLOOR_Y; scene.add(mirror);
+for(const m of [skin, heart, vesselsReal, airways]){ const c = new THREE.Mesh(m.geometry, m.material); c.renderOrder = 1; mirror.add(c); }
+const genM = new THREE.InstancedMesh(vg, genMat, MAXN); genM.instanceMatrix = gen.instanceMatrix; genM.instanceColor = gen.instanceColor; genM.frustumCulled = false; genM.count = 0; mirror.add(genM);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShaderMaterial({
+  uniforms:U, transparent:true, depthWrite:false,
+  vertexShader:`varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`${UDECL}uniform vec3 uBg;varying vec3 vW;
+  void main(){float r=length(vW.xz);float rp=0.;
+    for(int k=0;k<${NB};k++){float dt=uTime-uBeats[k].x;float f=dt*1.6-r;rp+=uBeats[k].y*exp(-f*f*40.)*step(0.,dt)*exp(-dt*.7);}
+    rp*=exp(-r*.35);float far=smoothstep(.4,7.,r);
+    vec3 c=mix(uBg*.85,uBg,far)+uBlood*(rp*.16+exp(-r*r*1.2)*(.04+uLevel*.05));
+    gl_FragColor=vec4(c,mix(.62,1.,far));}`
+}));
+floor.rotation.x = -Math.PI/2; floor.position.y = FLOOR_Y; floor.renderOrder = 2; scene.add(floor);
+
+/* drifting motes */
+{
+  const N = small ? 300 : 500, P = new Float32Array(N*3), S = new Float32Array(N);
+  for(let i=0;i<N;i++){ const r = 1.2 + Math.random()*6, th = Math.random()*6.283; P[i*3] = Math.cos(th)*r; P[i*3+1] = FLOOR_Y + Math.random()*5; P[i*3+2] = Math.sin(th)*r - 1; S[i] = Math.random(); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aS', new THREE.BufferAttribute(S, 1));
+  const m = new THREE.Points(g, new THREE.ShaderMaterial({uniforms:U, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader:`attribute float aS;uniform float uTime;uniform float uPR;varying float vA;void main(){vec3 p=position;p.y+=mod(uTime*(.03+aS*.05),5.);p.y=(${FLOOR_Y.toFixed(3)})+mod(p.y-(${FLOOR_Y.toFixed(3)}),5.);
+      vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;vA=.15+.35*pow(.5+.5*sin(uTime*(.7+aS)+aS*70.),3.);gl_PointSize=uPR*(1.+aS*1.6)*(6./-mv.z);}`,
+    fragmentShader:`uniform vec3 uBlood;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,0.,d);if(a<.02)discard;gl_FragColor=vec4(mix(vec3(.75,.75,.85),uBlood,.3)*a*a*vA,1.);}`}));
+  m.frustumCulled = false; scene.add(m);
+}
+
+/* ================= state, step & reset ================= */
+let front = 0, scAcc = 0, voiceTime = 0, filledToast = false;
+function activateRoots(now){
+  for(const r of ROOTS) if(r.node < 0 && front >= r.dist*.8){
+    r.node = addNode(-1, r.p.x, r.p.y, r.p.z, r.r, _c, now, 0); NDist[r.node] = r.dist;
+  }
+}
+function tepStep(f, ctx){
+  if(!f.voiced) return;
+  voiceTime += STEP;
+  const now = ctx.fast ? -10 : clock.elapsedTime;
+  front = Math.min(FRONT_MAX, front + STEP*(.05 + f.level*.3));
+  activateRoots(now);
+  if(ROOTS.some(r => r.node >= 0)){
+    scAcc += STEP*(.6 + f.level*3);
+    let it = 0; while(scAcc >= 1 && it < 2){ scStep(f, now); scAcc -= 1; it++; }
+    if(scAcc > 2) scAcc = 2;
+  }
+}
+function resetTep(seed){
+  sr = seeded(seed); scAcc = 0; voiceTime = 0; front = 0; colNow.set('#d8203a'); cNext.fill(-1);
+  nN = 0; gen.count = 0; ngrid.clear(); kids.length = 0; aliveCount = NATTR; aAlive.fill(1); aliveList = Array.from({length:NATTR}, (_, i) => i);
+  accX.fill(0); accY.fill(0); accZ.fill(0); accN.fill(0); Dcur = .22; filledToast = false; lo = Infinity; hi = -1;
+  for(const r of ROOTS) r.node = -1;
 }
 
 /* ================= stats ================= */
 const colNow = new THREE.Color('#d8203a');
 let lastStats = '';
-const filled = () => NATTR ? Math.round((1 - aliveCount/NATTR)*100) : 0;
+const filled = () => Math.round((front/FRONT_MAX*.25 + (NATTR ? (1 - aliveCount/NATTR) : 0)*.75)*100);
 function updateStats(bpm){
   const n = String(Math.round(bpm)), sub = `prekrvenie ${filled()} %`;
   if(n + sub !== lastStats){ $('num').textContent = n; $('sub').textContent = sub; lastStats = n + sub; }
 }
-function tepStep(f, ctx){
-  if(!f.voiced) return;
-  voiceTime += STEP;
-  scAcc += STEP*(.7 + f.level*3.2);
-  let it = 0; while(scAcc >= 1 && it < 2){ scStep(f, ctx.fast ? -10 : clock.elapsedTime); scAcc -= 1; it++; }
-  if(scAcc > 2) scAcc = 2;
-}
 
-/* ================= framing ================= */
-let camDist = 6;
+/* ================= framing & zoom ================= */
+let camDist = 7, zoom = false;
+const bodyTarget = new THREE.Vector3(0, -.14, 0);
 function resize(){
   const w = innerWidth, h = innerHeight;
   camera.aspect = w/h; camera.updateProjectionMatrix();
-  renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w/2, h/2);
+  renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w/2, h/2); finish.uniforms.uRes.value.set(w*pr, h*pr);
   const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-  camDist = Math.max(1.95/tanV, .8/(tanV*camera.aspect)) * 1.12;
-  controls.target.y = camera.aspect < .8 ? -.2 : -.08;
+  camDist = Math.max(2.05/tanV, 1.05/(tanV*camera.aspect)) * 1.1;
+  bodyTarget.y = camera.aspect < .8 ? -.24 : -.1;
 }
 addEventListener('resize', resize);
-function setPR(v){ pr = v; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); U.uPR.value = pr; resize(); }
-
-/* ================= heartbeat & loop ================= */
-let lastRadii = 0, bpm = 60, phase = .6, lastBeat = -9, lastStr = .3, prevRaw = 0, scAcc = 0, filledToast = false, hintGone = false, voiceTime = 0;
-function beat(str, now){
-  U.uBeats.value[beatSlot].set(now, str); beatSlot = (beatSlot+1) % NB;
-  lastBeat = now; lastStr = str; phase = 0;
-  if(feat.level > .1) app.vibrate(str > .8 ? 24 : 14);
+$('zoomBtn').onclick = () => { zoom = !zoom; userTouchedAt = -1e9; $('zoomBtn').classList.toggle('armed', zoom); $('zoomBtn').setAttribute('aria-label', zoom ? 'Celé telo' : 'Priblížiť srdce'); };
+function degrade(){
+  if(HQ) return false;
+  if(mirror.visible){ mirror.visible = false; return true; }
+  if(pr > 1.1){ pr = Math.max(1, pr*.7); renderer.setPixelRatio(pr); composer.setPixelRatio(pr); U.uPR.value = pr; resize(); return true; }
+  return false;
 }
+
+/* ================= heartbeat, breathing & loop ================= */
+let bpm = 60, phase = .6, lastBeat = -9, lastStr = .3, prevRaw = 0, lastRadii = 0, hintGone = false, breath = .5, turntable = false;
+function beat(str, now){ U.uBeats.value[beatSlot].set(now + .16, str); beatSlot = (beatSlot+1) % NB; lastBeat = now; lastStr = str; phase = 0; if(feat.level > .1) app.vibrate(str > .8 ? 24 : 14); }
 const clock = new THREE.Clock();
-let fpsAcc = 0, fpsN = 0, fpsChecked = false, fps = 60;
-const _sph = new THREE.Spherical();
+let fpsAcc = 0, fpsN = 0, fpsChecked = 0, fps = 60;
+const _sph = new THREE.Spherical(), _t = new THREE.Vector3();
 function frame(){
   const dt = Math.min(clock.getDelta(), 1/20), now = clock.elapsedTime;
-  U.uTime.value = now;
+  U.uTime.value = now; finish.uniforms.uTime.value = now;
   app.tick(dt);
-
-  /* heart rhythm */
-  bpm = lerp(bpm, 58 + feat.slow*85, 1-Math.exp(-dt/1.5));
+  // heart rhythm: atria contract, ~0.16 s later the ventricles
+  bpm = lerp(bpm, 58 + feat.slow*85, 1 - Math.exp(-dt/1.5));
   phase += dt*bpm/60;
-  if(feat.raw - prevRaw > .3 && now - lastBeat > .38) beat(.6 + feat.level*1.1, now);
-  else if(phase >= 1) beat(.28 + feat.slow*1.1, now);
+  if(!app.restoring){
+    if(feat.raw - prevRaw > .3 && now - lastBeat > .38) beat(.6 + feat.level*1.1, now);
+    else if(phase >= 1) beat(.28 + feat.slow*1.1, now);
+  }
   prevRaw = lerp(prevRaw, feat.raw, .5);
-  const ph = now - lastBeat;
-  const e1 = (ph-.02)/.07, e2 = (ph-.24)/.06;
-  const env = Math.exp(-e1*e1) + .55*Math.exp(-e2*e2);
-  heart.scale.setScalar(.078*(1 + env*lastStr*.16));
-  heartMat.emissiveIntensity = .35 + env*lastStr*1.6;
-  heartLight.intensity = .8 + env*lastStr*3;
-  bloom.strength = .6 + env*lastStr*.15;
-
-  /* colour & growth */
-  if(feat.voiced) blood(feat.pitchT*.75 + feat.level*.3, colNow);
+  const ph = now - lastBeat, e1 = (ph - .04)/.06, e2 = (ph - .2)/.08;
+  U.uAtr.value = Math.exp(-e1*e1)*(.6 + lastStr*.5);
+  U.uVen.value = Math.exp(-e2*e2)*(.6 + lastStr*.6);
+  heartLight.intensity = .4 + U.uVen.value*1.6;
+  bloom.strength = .55 + U.uVen.value*.12;
+  // breathing: exhale while speaking, inhale in pauses
+  breath = clamp(breath + (feat.voiced ? -dt*.12 : dt*.5*(1.05 - breath)), 0, 1);
+  U.uBreath.value = breath + Math.sin(now*1.1)*.03;
+  U.uLevel.value = lerp(U.uLevel.value, feat.level, .1);
+  U.uFront.value = front;
+  U.uScan.value = -2 + ((now*.08) % 1)*4.2;
+  if(feat.voiced) blood(feat.pitchT*.7 + feat.level*.3, colNow);
+  U.uBlood.value.lerp(colNow, .05);
   if(now - lastRadii > .8 && nN > 2){ lastRadii = now; recomputeRadii(); }
-  flushVessels();
+  flushGen(); genM.count = gen.count;
   updateCells(dt, Math.exp(-ph*3.5)*lastStr, colNow);
-  motes.rotation.y += dt*.015;
-  if(!hintGone && voiceTime > 12){ hintGone = true; $('hint').style.opacity = 0; }
-  if(!filledToast && filled() >= 99 && !app.restoring){ filledToast = true; app.toast('Telo je celé prekrvené'); }
-
-  /* camera: gentle sway when idle */
-  if(performance.now() - userTouchedAt > 5000){
+  if(!hintGone && voiceTime > 14){ hintGone = true; $('hint').style.opacity = 0; }
+  if(!filledToast && filled() >= 98 && !app.restoring){ filledToast = true; app.toast('Telo je celé prekrvené'); }
+  // camera
+  U.uSkin.value = lerp(U.uSkin.value, zoom ? .35 : 1, .06);
+  const idle = performance.now() - userTouchedAt > 5000;
+  if(turntable){
+    _sph.setFromVector3(_d.subVectors(camera.position, controls.target)); _sph.theta += dt*Math.PI*2/10;
+    camera.position.copy(controls.target).add(_d.setFromSpherical(_sph));
+  } else if(idle){
+    const tgt = zoom ? _t.copy(HEART) : bodyTarget, dist = zoom ? .95 : camDist;
+    controls.target.lerp(tgt, 1 - Math.exp(-dt/.8));
     _sph.setFromVector3(_d.subVectors(camera.position, controls.target));
-    _sph.theta = lerp(_sph.theta, Math.sin(now*.16)*.62, 1-Math.exp(-dt/1.5));
-    _sph.phi = lerp(_sph.phi, Math.PI/2 - .06, 1-Math.exp(-dt/2));
-    _sph.radius = lerp(_sph.radius, camDist, 1-Math.exp(-dt/1.2));
+    _sph.theta = lerp(_sph.theta, Math.sin(now*.15)*(zoom ? .5 : .6), 1 - Math.exp(-dt/1.5));
+    _sph.phi = lerp(_sph.phi, zoom ? 1.45 : 1.5, 1 - Math.exp(-dt/2));
+    _sph.radius = lerp(_sph.radius, dist, 1 - Math.exp(-dt/(zoom ? .7 : 1.2)));
     camera.position.copy(controls.target).add(_d.setFromSpherical(_sph));
   }
   controls.update();
   composer.render();
-  U.uScan.value = -1.9 + ((now*.085) % 1)*3.9;
   app.draw('#' + colNow.getHexString());
   updateStats(bpm);
-  if(!fpsChecked){ fpsAcc += dt; fpsN++; if(fpsAcc > 3){ fps = fpsN/fpsAcc; fpsChecked = true; if(fps < 40 && pr > 1.1) setPR(Math.max(1, pr*.7)); } }
+  if(fpsChecked < 2){ fpsAcc += dt; fpsN++; if(fpsAcc > 3){ fps = fpsN/fpsAcc; fpsChecked++; fpsAcc = 0; fpsN = 0; if(fps < 40) degrade(); } }
   requestAnimationFrame(frame);
 }
+
 app = createApp({
-  id:'tep', title:'Tep', fileBase:'tep', noun:'práci', resetMsg:'Nové telo', deterministic:true,
+  id:'tep2', title:'Tep', fileBase:'tep', noun:'práci', resetMsg:'Nové telo', deterministic:true, gallery:true,
   canvas, renderNow: () => composer.render(),
-  reset: seed => resetVessels(seed),
-  step: (f, ctx) => tepStep(f, ctx),
-  restored: () => { if(nN > 2) recomputeRadii(); filledToast = filled() >= 99; },
-  isEmpty: () => false,
+  reset: s => resetTep(s),
+  step: (f, ctx) => { FAST = !!ctx.fast; tepStep(f, ctx); FAST = false; },
+  restored: () => { if(nN > 2) recomputeRadii(); filledToast = filled() >= 98; },
+  isEmpty: () => front <= 0,
   caption: () => `prekrvenie ${filled()} %`,
+  videoStart: () => { turntable = true; },
+  videoEnd: () => { turntable = false; },
 });
 feat = app.feat;
 resize();
-camera.position.set(0, -.05, camDist);
+camera.position.set(0, bodyTarget.y, camDist); controls.target.copy(bodyTarget);
 $('loading').style.opacity = 0;
 requestAnimationFrame(frame);
-window.__tep = { app: () => app, fingerprint: () => { let h = 0; for(let i=0;i<nN*3;i+=5) h = (h*31 + Math.round(NXa[i]*1e4))|0; return [nN, aliveCount, h]; },
-  stats: () => ({nodes:nN, vessels:vessels.count, filled:filled(), alive:aliveCount, bpm, level:feat.level, pitchT:feat.pitchT, fps, pr, skin:skinP.length/3, att:NATTR, ...app.debug()}) };
+window.__tep = { app: () => app, fingerprint: () => { let h = 0; for(let i=0;i<nN*3;i+=5) h = (h*31 + Math.round(NXa[i]*1e4))|0; return [nN, aliveCount, Math.round(front*1e4), h]; },
+  stats: () => ({nodes:nN, gen:gen.count, front:+front.toFixed(3), filled:filled(), alive:aliveCount, att:NATTR, bpm:Math.round(bpm), level:feat.level, pitchT:feat.pitchT, fps, pr, mirror:mirror.visible, ...app.debug()}) };
 </script>
 </body>
 </html>
