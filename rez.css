@@ -39,7 +39,7 @@ button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text
 .mic:hover{border-color:var(--line-strong)}
 .mic .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none;transition:transform .08s,background .3s}
 .mic.off .dot{background:transparent;border:1.5px solid var(--dim)}
-.hint{position:fixed;z-index:2;left:var(--gl);right:var(--gr);bottom:calc(env(safe-area-inset-bottom,0px) + 132px);color:var(--dim);font-size:14px;max-width:34ch;opacity:0;transition:opacity .8s;pointer-events:none}
+.hint{position:fixed;z-index:2;left:var(--gl);right:var(--gr);bottom:calc(env(safe-area-inset-bottom,0px) + 158px);color:var(--dim);font-size:14px;max-width:34ch;opacity:0;transition:opacity .8s;pointer-events:none}
 
 /* intro */
 .intro{position:fixed;z-index:5;inset:0;display:flex;align-items:flex-end;background:linear-gradient(to top,#0a0a0b 0%,#0a0a0b 22%,rgba(10,10,11,.9) 58%,rgba(10,10,11,.55) 100%);transition:opacity .6s;overflow:auto}
@@ -70,3 +70,29 @@ button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text
 
 /* ?demo&clean — shareable demo view without interface */
 .clean .hud-top,.clean .hud-bottom,.clean .hint,.clean .intro,.clean .toast,.clean .loading{display:none!important}
+
+/* meter row: scope tag + live pitch */
+.meter{display:flex;justify-content:space-between;align-items:center;pointer-events:auto;margin-bottom:2px}
+.mtag,.pitch{min-height:28px;font-size:12px;color:var(--dim);padding:0;font-variant-numeric:tabular-nums}
+.mtag{text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
+.pitch{color:var(--ink);font-size:13px}
+.mtag:hover,.pitch:hover{color:var(--ink)}
+.ctl-group{display:flex;gap:2px}
+.controls .ctl:not(.mic){width:44px;justify-content:center;padding:0}
+.ctl.rec{color:#ff5a4e;width:auto!important;padding:0 6px!important}
+.vlab{font-size:12px;font-variant-numeric:tabular-nums}
+.vlab:empty{display:none}
+.resume{font-size:13.5px;color:var(--accent);margin:-8px 0 20px}
+
+/* calibration + profile sheets */
+.cal,.sheet{position:fixed;z-index:9;inset:0;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,10,11,.72)}
+.cal-in,.sheet-in{width:100%;max-width:520px;background:#111112;border-top:1px solid var(--line);padding:26px var(--gr) calc(env(safe-area-inset-bottom,0px) + 26px) var(--gl)}
+@media (min-width:600px){.cal,.sheet{align-items:center}.cal-in,.sheet-in{border:1px solid var(--line);border-radius:10px;padding:28px}}
+.cal-step{font:400 28px/1.15 var(--serif);margin-bottom:16px}
+.cal-bar{height:2px;background:var(--line);margin-bottom:14px}
+.cal-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .05s linear}
+.cal-note{color:var(--dim);font-size:14px;margin-bottom:6px}
+.cal .actions{margin-top:16px}
+.sheet h3{font:400 32px/1 var(--serif);margin-bottom:18px}
+.sheet .key{margin-bottom:8px}
+.sheet .fine{margin:6px 0 10px}
