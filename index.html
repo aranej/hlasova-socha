@@ -3,134 +3,70 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#05050c">
+<meta name="theme-color" content="#0a0a0b">
 <title>Rezonancia</title>
-<meta name="description" content="Hovor a sleduj, čo tvoj hlas vytvorí. Hlasová socha a Tep: vizualizácie, ktoré rastú z tvojho hlasu.">
+<meta name="description" content="Hovor a sleduj, čo tvoj hlas vytvorí. Hlasová socha a Tep: živé 3D obrazy, ktoré rastú z tvojho hlasu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2305050c'/%3E%3Cpath d='M14 32h6l4-12 6 26 6-20 4 10 4-4h6' stroke='%23ff4fa3' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="rez.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0b'/%3E%3Cpath d='M12 32h8l4-10 6 22 6-18 4 8 3-2h9' stroke='%23ecebe6' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#05050c;--ink:#f6f2ff;--dim:#a9a4c4}
-*{box-sizing:border-box;margin:0;min-width:0}
-html{background:var(--bg)}
-body{min-height:100vh;background:radial-gradient(ellipse 90% 60% at 20% 0%,#1b1140 0%,transparent 60%),radial-gradient(ellipse 80% 60% at 100% 100%,#2a0614 0%,transparent 60%),var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1100px;margin:auto;padding:calc(env(safe-area-inset-top,0px) + clamp(36px,7vw,72px)) max(18px,5vw,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 36px) max(18px,5vw,env(safe-area-inset-left,0px))}
-h1{font:800 clamp(46px,12vw,92px)/.92 Syne,sans-serif;letter-spacing:-.035em;background:linear-gradient(95deg,#b9a2ff 0%,#ff4fa3 48%,#ff3b55 70%,#ffc457 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{color:var(--dim);font-size:clamp(17px,2.2vw,20px);margin:14px 0 clamp(28px,5vw,48px);max-width:34ch}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px}
-.card{position:relative;display:grid;grid-template-rows:1fr auto;min-height:clamp(380px,62vh,560px);border-radius:28px;overflow:hidden;color:inherit;text-decoration:none;isolation:isolate;border:1px solid rgba(255,255,255,.08);transition:transform .3s,border-color .3s}
-.card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.2)}
-.card:active{transform:scale(.985)}
-.card:focus-visible{outline:2px solid #fff;outline-offset:4px}
-.socha{background:radial-gradient(ellipse at 50% 70%,#2c1b66 0%,#120c30 55%,#0a0820 100%)}
-.tep{background:radial-gradient(ellipse at 50% 35%,#4a0a1e 0%,#1d0610 55%,#0d0308 100%)}
-.art{display:grid;place-items:center;padding:22px 22px 0}
-.art svg{width:100%;height:100%;max-height:380px}
-.txt{padding:20px 24px 24px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;background:linear-gradient(transparent,rgba(0,0,0,.35))}
-.txt h2{font:800 clamp(28px,4vw,36px)/1 Syne,sans-serif;letter-spacing:-.02em;margin-bottom:8px}
-.txt p{color:var(--dim);font-size:15px;max-width:30ch}
-.go{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
-.go svg{width:22px;height:22px}
-.socha .go{background:linear-gradient(135deg,#7b5cff,#ff4fa3);border:0}
-.tep .go{background:linear-gradient(135deg,#b30d2f,#ff3b55);border:0}
-.fine{margin-top:26px;color:#7d7aa0;font-size:13.5px;max-width:60ch}
-.beat{transform-origin:108px 96px;animation:beat 1.1s infinite}
-@keyframes beat{0%,100%{transform:scale(1)}8%{transform:scale(1.18)}18%{transform:scale(1)}28%{transform:scale(1.1)}40%{transform:scale(1)}}
-.flow{stroke-dasharray:6 160;animation:flow 2.2s linear infinite}
-@keyframes flow{from{stroke-dashoffset:166}to{stroke-dashoffset:0}}
-.tw{animation:tw 2.6s ease-in-out infinite}
-.tw:nth-child(2n){animation-delay:-1.3s}.tw:nth-child(3n){animation-delay:-.7s}
-@keyframes tw{50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.beat,.flow,.tw{animation:none}.card{transition:none}}
+html,body{height:auto;overflow:auto;overflow-x:clip}
+main{max-width:1180px;margin:auto;padding:calc(env(safe-area-inset-top,0px) + clamp(40px,8vw,96px)) var(--gr) calc(env(safe-area-inset-bottom,0px) + 40px) var(--gl)}
+header{display:grid;gap:18px;margin-bottom:clamp(36px,6vw,72px)}
+h1{font:400 clamp(64px,15vw,168px)/.84 var(--serif);letter-spacing:-.025em;margin-left:-.04em}
+h1 em{font-style:italic}
+.lead{font-size:clamp(17px,1.8vw,20px);color:#c9c7c0;max-width:38ch;line-height:1.45}
+.works{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:clamp(36px,4vw,40px)}
+.work{display:block;color:inherit}
+.frame{position:relative;aspect-ratio:1040/1360;overflow:hidden;border-radius:4px;background:#111}
+.frame img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1.2s cubic-bezier(.2,.7,.2,1),filter .6s}
+.work:hover .frame img{transform:scale(1.025);filter:brightness(1.08)}
+.cap{display:grid;grid-template-columns:1fr auto;gap:6px 20px;align-items:baseline;padding-top:16px;border-top:1px solid var(--line);margin-top:16px}
+.cap h2{font:400 clamp(34px,4vw,44px)/1 var(--serif);letter-spacing:-.01em}
+.cap .open{font-size:14px;color:var(--dim);display:inline-flex;align-items:center;gap:8px;transition:color .2s}
+.work:hover .open{color:var(--ink)}
+.cap .open svg{width:16px;height:16px;transition:transform .3s}
+.work:hover .open svg{transform:translateX(3px)}
+.cap p{grid-column:1/-1;color:var(--dim);font-size:15px;max-width:44ch}
+.cap .how{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--faint);margin-top:4px}
+footer{margin-top:clamp(48px,7vw,88px);padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 30px;color:var(--faint);font-size:13px}
+footer p{max-width:58ch}
 </style>
 </head>
 <body>
-<main class="wrap">
-  <h1>Rezonancia</h1>
-  <p class="lead">Hovor a sleduj, čo tvoj hlas vytvorí. Vyber si svet.</p>
+<main>
+  <header>
+    <h1>Rezo<em>nancia</em></h1>
+    <p class="lead">Živé obrazy, ktoré rastú z tvojho hlasu. Hlasitosť, výška tónu aj pauzy menia to, čo vznikne.</p>
+  </header>
 
-  <div class="grid">
-    <a class="card socha" href="socha.html">
-      <div class="art" aria-hidden="true">
-        <svg viewBox="0 0 200 240">
-          <defs>
-            <linearGradient id="cg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#7a45ff"/><stop offset=".55" stop-color="#ff3d9a"/><stop offset="1" stop-color="#ffc457"/></linearGradient>
-            <filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            <radialGradient id="core"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#ff7ac0"/><stop offset="1" stop-color="#ff3d9a" stop-opacity="0"/></radialGradient>
-          </defs>
-          <g fill="none" stroke="url(#cg)" stroke-linecap="round" filter="url(#gl)">
-            <path stroke-width="5" d="M100 200C98 170 104 150 96 125S92 90 100 70"/>
-            <path stroke-width="3.5" d="M98 150C80 140 66 128 60 104S52 76 40 62"/>
-            <path stroke-width="3.5" d="M100 138C118 130 132 118 138 96S150 70 162 58"/>
-            <path stroke-width="2.4" d="M62 110C48 108 36 100 28 88"/>
-            <path stroke-width="2.4" d="M136 102C150 104 162 98 172 86"/>
-            <path stroke-width="2.4" d="M98 92C88 78 84 58 76 40"/>
-            <path stroke-width="2.4" d="M100 84C112 70 116 52 126 36"/>
-            <path stroke-width="1.6" d="M50 74C44 62 46 50 40 40"/>
-            <path stroke-width="1.6" d="M152 66C158 56 154 44 160 34"/>
-            <path stroke-width="1.6" d="M80 52C70 44 64 32 66 22"/>
-            <path stroke-width="1.6" d="M122 44C130 36 132 24 128 14"/>
-            <path stroke-width="1.6" d="M100 70C100 56 102 40 98 26"/>
-          </g>
-          <g fill="#ffc457" stroke="none">
-            <path class="tw" d="M58 104l-8-14 14 6z" fill="#ff8ac8"/><path class="tw" d="M140 96l12-10-4 14z" fill="#ff8ac8"/>
-            <path class="tw" d="M96 120l-14-4 12-6z" fill="#c9a4ff"/>
-          </g>
-          <g fill="#fff">
-            <circle class="tw" cx="40" cy="62" r="3"/><circle class="tw" cx="162" cy="58" r="3"/><circle class="tw" cx="28" cy="88" r="2.4"/>
-            <circle class="tw" cx="172" cy="86" r="2.4"/><circle class="tw" cx="76" cy="40" r="2.6"/><circle class="tw" cx="126" cy="36" r="2.6"/>
-            <circle class="tw" cx="40" cy="40" r="2"/><circle class="tw" cx="160" cy="34" r="2"/><circle class="tw" cx="66" cy="22" r="2"/>
-            <circle class="tw" cx="128" cy="14" r="2"/><circle class="tw" cx="98" cy="26" r="2.4"/>
-          </g>
-          <circle cx="100" cy="204" r="14" fill="url(#core)"/>
-        </svg>
-      </div>
-      <div class="txt">
-        <div><h2>Hlasová socha</h2><p>Každá veta pridá vrstvu svetelného koralu. Krik vytvára kryštály.</p></div>
-        <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+  <section class="works" aria-label="Variácie">
+    <a class="work" href="socha.html">
+      <div class="frame"><img src="socha.jpg" width="1040" height="1360" alt="Svetelný koral vo fialových a jantárových tónoch, ktorý vyrástol z hlasu"></div>
+      <div class="cap">
+        <h2>Hlasová socha</h2>
+        <span class="open">Otvoriť <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <p>Každá veta pridá vrstvu svetelného koralu. Šepot kreslí vlákna, krik ostré kryštály.</p>
+        <div class="how"><span>hlasitosť: hrúbka</span><span>tón: farba</span><span>pauza: nová vrstva</span></div>
       </div>
     </a>
-
-    <a class="card tep" href="tep.html">
-      <div class="art" aria-hidden="true">
-        <svg viewBox="0 0 200 260">
-          <defs>
-            <filter id="rg" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            <radialGradient id="hg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff3b55" stop-opacity=".55"/><stop offset="1" stop-color="#ff3b55" stop-opacity="0"/></radialGradient>
-          </defs>
-          <circle cx="108" cy="96" r="44" fill="url(#hg)"/>
-          <g fill="none" stroke="#9ec3ff" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="0 5" opacity=".85">
-            <circle cx="100" cy="30" r="17"/>
-            <path d="M92 47v8M108 47v8M92 55C80 58 66 60 60 64S52 74 51 84L44 146C43 154 48 158 51 152L60 98M108 55C120 58 134 60 140 64S148 74 149 84L156 146C157 154 152 158 149 152L140 98M60 98C62 112 64 126 62 138S58 158 62 170L66 240C67 248 76 248 76 240L88 174C92 166 96 164 100 164S108 166 112 174L124 240C124 248 133 248 134 240L138 170C142 158 138 150 138 138S138 112 140 98"/>
-          </g>
-          <g fill="none" stroke="#e3123a" stroke-linecap="round" filter="url(#rg)">
-            <path stroke-width="3" d="M104 90C100 70 100 56 100 40"/>
-            <path stroke-width="2" d="M100 58C88 62 70 66 62 80S56 110 52 140"/>
-            <path stroke-width="2" d="M106 80C118 70 134 66 140 80S146 110 150 140"/>
-            <path stroke-width="3" d="M106 104C104 124 100 140 100 156"/>
-            <path stroke-width="2.2" d="M100 156C92 170 84 200 72 236"/>
-            <path stroke-width="2.2" d="M100 156C108 170 116 200 128 236"/>
-            <path stroke-width="1.3" d="M100 44C94 36 92 28 94 20M100 44C106 36 108 28 106 20"/>
-            <path stroke-width="1.3" d="M100 126C90 120 80 118 72 122M102 120C112 116 122 116 130 122"/>
-            <path stroke-width="1.3" d="M88 190C82 196 78 204 78 212M114 194C120 200 122 208 122 216"/>
-          </g>
-          <g fill="none" stroke="#ffd2da" stroke-width="2.4" stroke-linecap="round">
-            <path class="flow" d="M106 104C104 124 100 140 100 156C92 170 84 200 72 236"/>
-            <path class="flow" d="M106 80C118 70 134 66 140 80S146 110 150 140" style="animation-delay:-1.1s"/>
-            <path class="flow" d="M104 90C100 70 100 56 100 40" style="animation-delay:-.6s"/>
-          </g>
-          <path class="beat" fill="#e3123a" filter="url(#rg)" d="M108 108C96 100 90 94 90 87a8 8 0 0 1 18-3 8 8 0 0 1 18 3c0 7-6 13-18 21z"/>
-        </svg>
-      </div>
-      <div class="txt">
-        <div><h2>Tep</h2><p>Tvoj hlas rozbúcha srdce a krv sa rozlieva telom až do končekov prstov.</p></div>
-        <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    <a class="work" href="tep.html">
+      <div class="frame"><img src="tep.jpg" width="1040" height="1360" alt="Hologram ľudského tela z vrstevníc, v ktorom zo srdca vyrastajú červené cievy"></div>
+      <div class="cap">
+        <h2>Tep</h2>
+        <span class="open">Otvoriť <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <p>Tvoj hlas rozbúcha srdce a krv sa s každým úderom rozlieva hlbšie do tela.</p>
+        <div class="how"><span>hlasitosť: sila úderov</span><span>tón: kam krv tečie</span><span>ticho: pokoj</span></div>
       </div>
     </a>
-  </div>
+  </section>
 
-  <p class="fine">Obe variácie potrebujú mikrofón. Zvuk sa nikam neposiela ani neukladá, všetko beží v tvojom zariadení. Najlepšie fungujú v Chrome.</p>
+  <footer>
+    <p>Obe variácie potrebujú mikrofón. Zvuk sa nikam neposiela ani neukladá, všetko beží v tvojom zariadení.</p>
+    <p>Najlepšie v Chrome.</p>
+  </footer>
 </main>
 </body>
 </html>
