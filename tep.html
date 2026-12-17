@@ -3,94 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#07040a">
+<meta name="theme-color" content="#0a0a0b">
 <title>Tep · Rezonancia</title>
 <meta name="description" content="Tvoj hlas rozbúcha srdce a krv sa rozlieva telom. Hlasitosť určuje silu úderov, výška tónu kam krv tečie.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2307040a'/%3E%3Cpath d='M32 50C18 40 12 32 12 24a10 10 0 0 1 20-3 10 10 0 0 1 20 3c0 8-6 16-20 26z' fill='%23e3123a'/%3E%3C/svg%3E">
-<style>
-:root{--bg:#07040a;--ink:#fbf1f3;--dim:#b8a7b0;--glass:rgba(40,12,22,.5);--line:rgba(255,255,255,.12);--hue:#e3123a}
-*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overscroll-behavior:none}
-canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
-button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.top{z-index:7;position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));pointer-events:none}
-.mark{font:800 17px/1 Syne,sans-serif;display:flex;align-items:center;gap:10px;pointer-events:auto}
-.back{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.back svg{width:20px;height:20px}
-.stats{font-size:13px;color:var(--dim);text-align:right;line-height:1.3}
-.stats b{color:var(--ink);font:800 26px/1 Syne,sans-serif;display:inline-block;min-width:2.2ch;text-align:right}
-.hint{opacity:0;position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);text-align:center;color:var(--dim);font-size:15px;padding:0 28px;transition:opacity .8s;pointer-events:none;text-shadow:0 1px 12px #000}
-.dock{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);display:flex;align-items:center;gap:22px}
-.side{width:52px;height:52px;border-radius:50%;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:grid;place-items:center;transition:transform .15s,background .2s}
-.side:active{transform:scale(.92)}
-.side svg{width:22px;height:22px}
-.side.armed{background:rgba(227,18,58,.4);border-color:var(--hue)}
-.orb{position:relative;width:92px;height:92px;border-radius:50%;display:grid;place-items:center}
-.orb canvas{position:absolute;inset:-14px;width:120px;height:120px;pointer-events:none}
-.orb span{position:relative;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.3),transparent 60%),var(--hue);display:grid;place-items:center;box-shadow:0 0 30px -4px var(--hue);transition:background .3s,box-shadow .3s,transform .15s}
-.orb:active span{transform:scale(.93)}
-.orb svg{width:26px;height:26px}
-.orb.off span{background:#3a1a26;box-shadow:none}
-.label{position:absolute;top:100%;margin-top:6px;font-size:12px;color:var(--dim);white-space:nowrap;font-style:normal}
-.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:24px max(24px,env(safe-area-inset-left,0px));background:radial-gradient(ellipse at 50% 38%,rgba(70,8,24,.55),rgba(7,4,10,.94) 70%);transition:opacity .7s;z-index:5;overflow:auto}
-.overlay.gone{opacity:0;pointer-events:none}
-.card{max-width:460px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px}
-.card h1{font:800 clamp(56px,16vw,84px)/.95 Syne,sans-serif;letter-spacing:-.03em;background:linear-gradient(170deg,#ffd0d8 0%,#ff3b55 45%,#8e0a22 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.card p{color:var(--dim);font-size:17px;max-width:36ch}
-.legend{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;text-align:left;font-size:14px;color:var(--dim);margin:2px 0 6px}
-.legend b{color:var(--ink);font-weight:600}
-.cta{min-height:56px;padding:0 34px;border-radius:999px;background:linear-gradient(100deg,#b30d2f,#ff3b55);font-weight:700;font-size:17px;box-shadow:0 12px 40px -10px #ff3b55}
-.cta:active{transform:scale(.97)}
-.ghost{min-height:44px;padding:0 18px;color:var(--dim);font-weight:600;text-decoration:underline;text-underline-offset:4px}
-.fine{font-size:12.5px;color:#8a7680}
-.err{color:#ffc2cc;font-size:15px;background:rgba(227,18,58,.12);border:1px solid rgba(227,18,58,.4);border-radius:14px;padding:12px 16px;text-align:left}
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translate(-50%,-10px);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap;z-index:6}
-.toast.on{opacity:1;transform:translate(-50%,0)}
-.loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);font-size:14px;z-index:4;pointer-events:none;transition:opacity .5s}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="rez.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0b'/%3E%3Cpath d='M32 48C20 40 15 33 15 26a8.5 8.5 0 0 1 17-2 8.5 8.5 0 0 1 17 2c0 7-5 14-17 22z' fill='%23d8203a'/%3E%3C/svg%3E">
+<style>:root{--accent:#d8203a}</style>
 </head>
 <body>
 <canvas id="stage"></canvas>
 <div class="loading" id="loading">Pripravujem telo…</div>
 
-<div class="top">
-  <div class="mark"><a class="back" href="./" aria-label="Späť do menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>Tep</div>
-  <div class="stats" id="stats"><b>60</b> úderov/min<br>prekrvenie 0 %</div>
-</div>
+<header class="hud-top">
+  <a class="icon" href="./" aria-label="Späť do menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+  <div class="title">Tep</div>
+  <div class="readout"><span class="num" id="num">60</span><span class="unit">úderov za minútu</span><span class="sub" id="sub">prekrvenie 0 %</span></div>
+</header>
 
-<div class="hint" id="hint">Hovor a srdce začne pumpovať krv. Vysoký hlas ju vedie k hlave, hlboký do nôh.</div>
+<p class="hint" id="hint">Hovor a srdce začne pumpovať. Vysoký hlas vedie krv k hlave, hlboký do nôh.</p>
 
-<div class="dock">
-  <button class="side" id="resetBtn" aria-label="Nové telo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
-  <button class="orb" id="orb" aria-label="Mikrofón">
-    <canvas id="ring" width="240" height="240"></canvas>
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></span>
-    <em class="label" id="orbLabel">počúvam</em>
-  </button>
-  <button class="side" id="saveBtn" aria-label="Uložiť obrázok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg></button>
-</div>
-
-<div class="overlay" id="intro">
-  <div class="card">
-    <h1>Tep</h1>
-    <p>Tvoj hlas rozbúcha srdce. S každým úderom sa krv rozlieva hlbšie do tela, až kým nedosiahne končeky prstov.</p>
-    <div class="legend">
-      <b>Hlasitosť</b><span>sila úderov a rýchlosť rastu ciev</span>
-      <b>Výška tónu</b><span>kam krv tečie: vysoko k hlave, hlboko do nôh</span>
-      <b>Farba</b><span>od tmavej vínovej po žiarivú šarlátovú</span>
-      <b>Ticho</b><span>srdce sa upokojí, no bije ďalej</span>
-    </div>
-    <div class="err" id="err" hidden></div>
-    <button class="cta" id="startBtn">Začať hovoriť</button>
-    <button class="ghost" id="demoBtn">Pozrieť ukážku bez mikrofónu</button>
-    <p class="fine">Zvuk sa nikam neposiela ani neukladá. Všetko beží v tvojom zariadení.</p>
+<footer class="hud-bottom">
+  <canvas class="scope" id="scope"></canvas>
+  <div class="controls">
+    <button class="ctl" id="resetBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Nové telo</button>
+    <button class="ctl mic" id="orb"><span class="dot" id="dot"></span><span id="orbLabel">Počúvam</span></button>
+    <button class="ctl" id="saveBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>Uložiť</button>
   </div>
-</div>
+</footer>
+
+<section class="intro" id="intro"><div class="intro-in">
+  <h1>Tep</h1>
+  <p class="lede">Tvoj hlas rozbúcha srdce. S každým úderom sa krv rozlieva hlbšie do tela, až kým nedosiahne končeky prstov.</p>
+  <dl class="key">
+    <dt>Hlasitosť</dt><dd>sila úderov a rýchlosť rastu ciev</dd>
+    <dt>Výška tónu</dt><dd>vysoko k hlave, hlboko do nôh</dd>
+    <dt>Farba krvi</dt><dd>od vínovej po šarlátovú</dd>
+    <dt>Ticho</dt><dd>srdce sa upokojí, ale bije ďalej</dd>
+  </dl>
+  <div class="err" id="err" hidden></div>
+  <div class="actions"><button class="primary" id="startBtn">Začať hovoriť</button><button class="link" id="demoBtn">Ukážka bez mikrofónu</button></div>
+  <p class="fine">Zvuk sa nikam neposiela ani neukladá. Všetko beží v tvojom zariadení.</p>
+</div></section>
 <div class="toast" id="toast"></div>
 
 <script type="importmap">
@@ -125,46 +81,115 @@ function cap(x,y,z,ax,ay,az,bx,by,bz,r1,r2){
   return Math.sqrt(dx*dx+dy*dy+dz*dz) - (r1+(r2-r1)*h);
 }
 function body(x,y,z){
-  const ax = Math.abs(x);
-  let d = ell(x,y,z, 0,1.47,.005, .152,.2,.172);
-  d = smin(d, cap(x,y,z, 0,1.27,-.01, 0,1.07,0, .066,.074), .06);
-  let t = ell(x,y,z, 0,.79,0, .29,.31,.165);
-  t = smin(t, ell(x,y,z, 0,.4,.005, .235,.3,.14), .13);
-  t = smin(t, ell(x,y,z, 0,.04,0, .265,.17,.155), .11);
-  t = smin(t, cap(ax,y,z, 0,.985,-.01, .3,.985,-.015, .1,.088), .1);
-  d = smin(d, t, .07);
-  d = smin(d, cap(ax,y,z, .33,.97,-.015, .46,.52,0, .074,.054), .05);
-  d = smin(d, cap(ax,y,z, .46,.52,0, .55,.08,.05, .052,.035), .03);
-  d = smin(d, ell(ax,y,z, .575,-.045,.06, .042,.088,.024), .035);
-  d = smin(d, cap(ax,y,z, .14,-.02,0, .15,-.8,.01, .122,.068), .06);
-  d = smin(d, cap(ax,y,z, .15,-.8,.01, .14,-1.57,-.025, .066,.04), .03);
-  d = smin(d, cap(ax,y,z, .14,-1.6,-.035, .165,-1.69,.13, .044,.03), .035);
+  const ax = Math.abs(x), F = 1e3;
+  let d = F;
+  if(y > 1.08){ // head and neck
+    let h = ell(x,y,z, 0,1.505,-.012, .128,.148,.158);
+    h = smin(h, ell(x,y,z, 0,1.405,.028, .104,.122,.118), .06);
+    h = smin(h, ell(x,y,z, 0,1.335,.06, .05,.042,.048), .045);
+    h = smin(h, cap(x,y,z, 0,1.458,.142, 0,1.405,.17, .011,.019), .02);
+    h = smin(h, ell(ax,y,z, .127,1.43,-.005, .017,.042,.028), .016);
+    d = h;
+  }
+  if(y > 1.02 && y < 1.36) d = smin(d, cap(x,y,z, 0,1.31,-.012, 0,1.13,-.004, .055,.063), .05);
+  if(y > -.12 && y < 1.24){ // torso
+    let t = ell(x,y,z, 0,.86,-.005, .232,.255,.148);
+    t = smin(t, cap(ax,y,z, .02,1.17,-.035, .19,1.085,-.035, .056,.044), .06);
+    t = smin(t, ell(ax,y,z, .098,.93,.064, .108,.074,.058), .06);
+    t = smin(t, cap(ax,y,z, .02,1.085,.045, .2,1.075,.01, .026,.028), .04);
+    t = smin(t, ell(x,y,z, 0,.5,.008, .186,.22,.122), .13);
+    t = smin(t, ell(x,y,z, 0,.54,.045, .145,.2,.095), .08);
+    t = smin(t, ell(x,y,z, 0,.2,-.005, .226,.15,.138), .11);
+    t = smin(t, ell(ax,y,z, .095,.1,-.06, .108,.12,.092), .06);
+    d = smin(d, t, .06);
+  }
+  if(ax > .2 && y > .08 && y < 1.14){ // arms
+    let a = ell(ax,y,z, .292,1.012,-.012, .074,.088,.078);
+    a = smin(a, cap(ax,y,z, .305,.99,-.015, .415,.545,-.025, .059,.044), .035);
+    a = smin(a, ell(ax,y,z, .36,.79,.012, .047,.125,.047), .03);
+    a = smin(a, cap(ax,y,z, .415,.545,-.025, .497,.14,.035, .045,.029), .03);
+    a = smin(a, ell(ax,y,z, .438,.43,-.004, .044,.115,.041), .03);
+    d = smin(d, a, .05);
+  }
+  if(ax > .43 && y < .2 && y > -.16){ // hand: palm forward, thumb out
+    let hd = ell(ax,y,z, .515,.03,.045, .04,.062,.016);
+    hd = smin(hd, cap(ax,y,z, .497,.14,.035, .512,.07,.044, .029,.03), .02);
+    for(let f=0;f<4;f++){
+      const fx = .489 + f*.0185, fl = FL[f];
+      hd = smin(hd, cap(ax,y,z, fx,-.02,.046, fx+.005*(f-1.5),-.02-fl,.052, .0098,.0076), .011);
+    }
+    hd = smin(hd, cap(ax,y,z, .548,.04,.054, .584,-.032,.076, .012,.009), .014);
+    d = smin(d, hd, .025);
+  }
+  if(y < .26){ // legs
+    let l = cap(ax,y,z, .112,.03,0, .128,-.78,.015, .104,.06);
+    l = smin(l, ell(ax,y,z, .13,-.33,.035, .074,.24,.07), .05);
+    l = smin(l, ell(ax,y,z, .128,-.785,.035, .05,.058,.045), .03);
+    l = smin(l, cap(ax,y,z, .128,-.78,.015, .128,-1.56,-.02, .056,.033), .03);
+    l = smin(l, ell(ax,y,z, .13,-1.0,-.035, .054,.17,.055), .04);
+    if(y < -1.48){
+      let ft = ell(ax,y,z, .128,-1.635,-.035, .04,.045,.05);
+      ft = smin(ft, cap(ax,y,z, .128,-1.645,0, .148,-1.665,.15, .036,.026), .03);
+      ft = smin(ft, ell(ax,y,z, .152,-1.672,.168, .045,.018,.03), .02);
+      l = smin(l, ft, .03);
+    }
+    d = smin(d, l, .06);
+  }
   return d;
 }
+const FL = [.086,.1,.095,.076];
 const _g = [0,0,0];
 function grad(x,y,z){
   const e = .002;
   const gx = body(x+e,y,z)-body(x-e,y,z), gy = body(x,y+e,z)-body(x,y-e,z), gz = body(x,y,z+e)-body(x,y,z-e);
   const l = Math.hypot(gx,gy,gz) || 1; _g[0]=gx/l; _g[1]=gy/l; _g[2]=gz/l; return _g;
 }
-const HEART = new THREE.Vector3(.065, .7, .07);
+const HEART = new THREE.Vector3(.052, .8, .035);
 
-/* sample skin points and interior attractors */
-const NSKIN = small ? 17000 : 26000, NATT = small ? 11000 : 15000;
+/* interior attractors + sparse skin dust */
+const NSKIN = small ? 6000 : 9000, NATT = small ? 11000 : 15000;
 const skinP = [], skinN = [], att = [];
 {
   let guard = 0;
   while((skinP.length/3 < NSKIN || att.length/3 < NATT) && guard < 3e6){
     guard++;
-    const x = rnd(-.66,.66), y = rnd(-1.74,1.69), z = rnd(-.3,.3);
+    const x = rnd(-.62,.62), y = rnd(-1.7,1.67), z = rnd(-.26,.26);
     const d = body(x,y,z);
     if(d < -.008 && att.length/3 < NATT && Math.random() < .3){
       const hx=x-HEART.x, hy=y-HEART.y, hz=z-HEART.z;
-      if(hx*hx+hy*hy+hz*hz > .012) att.push(x,y,z);
+      if(hx*hx+hy*hy+hz*hz > .01) att.push(x,y,z);
     }
-    if(Math.abs(d) < .013 && skinP.length/3 < NSKIN){
+    if(Math.abs(d) < .008 && skinP.length/3 < NSKIN && Math.random() < .5){
       const g = grad(x,y,z);
       skinP.push(x-g[0]*d, y-g[1]*d, z-g[2]*d); skinN.push(g[0],g[1],g[2]);
+    }
+  }
+}
+/* contour slices (marching squares), like a medical scan */
+const conP = [], conN = [];
+{
+  const X0 = -.64, Z0 = -.25, DX = .011, NX = 117, NZ = 46, STEP = .032;
+  const v = new Float32Array(NX*NZ);
+  const TAB = [[],[3,0],[0,1],[3,1],[1,2],[3,0,1,2],[0,2],[3,2],[2,3],[0,2],[0,1,2,3],[1,2],[1,3],[0,1],[0,3],[]];
+  const ex = [0,0,0,0], ez = [0,0,0,0];
+  for(let y = -1.685; y < 1.66; y += STEP){
+    for(let i=0;i<NX;i++) for(let j=0;j<NZ;j++) v[i*NZ+j] = body(X0+i*DX, y, Z0+j*DX);
+    for(let i=0;i<NX-1;i++) for(let j=0;j<NZ-1;j++){
+      const a = v[i*NZ+j], b = v[(i+1)*NZ+j], c = v[(i+1)*NZ+j+1], e = v[i*NZ+j+1];
+      const k = (a<0) | (b<0)<<1 | (c<0)<<2 | (e<0)<<3;
+      if(k === 0 || k === 15) continue;
+      const x0 = X0+i*DX, z0 = Z0+j*DX;
+      ex[0] = x0 + DX*a/(a-b); ez[0] = z0;
+      ex[1] = x0 + DX;         ez[1] = z0 + DX*b/(b-c);
+      ex[2] = x0 + DX*e/(e-c); ez[2] = z0 + DX;
+      ex[3] = x0;              ez[3] = z0 + DX*a/(a-e);
+      const t = TAB[k];
+      for(let q=0;q<t.length;q+=2){
+        const p0 = t[q], p1 = t[q+1];
+        const g = grad((ex[p0]+ex[p1])/2, y, (ez[p0]+ez[p1])/2);
+        conP.push(ex[p0], y, ez[p0], ex[p1], y, ez[p1]);
+        conN.push(g[0],g[1],g[2], g[0],g[1],g[2]);
+      }
     }
   }
 }
@@ -181,7 +206,7 @@ const scene = new THREE.Scene();
   const c = document.createElement('canvas'); c.width = 256; c.height = 512;
   const g = c.getContext('2d');
   const gr = g.createRadialGradient(128,170,8,128,240,330);
-  gr.addColorStop(0,'#2c0814'); gr.addColorStop(.42,'#12060d'); gr.addColorStop(1,'#030205');
+  gr.addColorStop(0,'#1c0b0f'); gr.addColorStop(.45,'#0e0a0b'); gr.addColorStop(1,'#060506');
   g.fillStyle = gr; g.fillRect(0,0,256,512);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
 }
@@ -201,7 +226,7 @@ const heartLight = new THREE.PointLight(0xff2244, 3, 2.2, 1.6); heartLight.posit
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth/2, innerHeight/2), .8, .5, .8);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth/2, innerHeight/2), .65, .45, .86);
 composer.addPass(bloom); composer.addPass(new OutputPass()); composer.setPixelRatio(pr);
 
 /* shared pulse uniforms */
@@ -209,33 +234,42 @@ const NB = 6;
 const U = {uTime:{value:0}, uBeats:{value:Array.from({length:NB}, () => new THREE.Vector2(-99, 0))}, uSpeed:{value:2.3}, uPR:{value:pr}, uHeart:{value:HEART}};
 let beatSlot = 0;
 
-/* ================= skin hologram ================= */
-{
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(skinP, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(skinN, 3));
-  const m = new THREE.ShaderMaterial({
-    uniforms: U, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
-    vertexShader:`uniform float uTime;uniform vec2 uBeats[${NB}];uniform vec3 uHeart;uniform float uPR;varying float vA;varying vec3 vC;
+/* ================= skin: contour slices + dust ================= */
+U.uScan = {value:-9};
+const skinVS = (size) => `uniform float uTime;uniform float uScan;uniform vec2 uBeats[${NB}];uniform vec3 uHeart;uniform float uPR;varying float vA;varying vec3 vC;
     void main(){
       vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;
       vec3 n=normalize(normalMatrix*normal);vec3 v=normalize(-mv.xyz);float rim=1.-abs(dot(n,v));
       float d=distance(position,uHeart);float w=0.;
-      for(int k=0;k<${NB};k++){float dt=uTime-uBeats[k].x;float f=dt*1.9-d;w+=uBeats[k].y*exp(-f*f*22.)*step(0.,dt);}
-      w*=exp(-d*.55);
-      vA=.035+pow(rim,3.)*.62+w*.5;
-      vC=mix(vec3(.52,.68,1.),vec3(1.,.28,.38),clamp(w*1.1,0.,1.));
-      gl_PointSize=uPR*(1.6+rim*1.2)*(6./-mv.z);
-    }`,
-    fragmentShader:`varying float vA;varying vec3 vC;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.1,d);if(a<.02)discard;gl_FragColor=vec4(vC*vA*a,1.);}`
-  });
-  const skin = new THREE.Points(g, m); skin.frustumCulled = false; scene.add(skin);
+      for(int k=0;k<${NB};k++){float dt=uTime-uBeats[k].x;float f=dt*1.9-d;w+=uBeats[k].y*exp(-f*f*26.)*step(0.,dt);}
+      w*=exp(-d*.5);
+      float sy=(position.y-uScan)/.045;float sc=exp(-sy*sy);
+      vA=${size?'.02+pow(rim,3.)*.3':'.022+pow(rim,2.6)*.5'}+sc*.5+w*.45;
+      vC=mix(vec3(.76,.8,.88),vec3(1.,.27,.33),clamp(w*1.3,0.,1.));
+      vC=mix(vC,vec3(1.,.96,.92),sc*.6);
+      ${size?'gl_PointSize=uPR*(1.3+rim)*(6./-mv.z);':''}
+    }`;
+{
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(conP, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(conN, 3));
+  const m = new THREE.ShaderMaterial({uniforms:U, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader: skinVS(false), fragmentShader:`varying float vA;varying vec3 vC;void main(){gl_FragColor=vec4(vC*vA,1.);}`});
+  const lines = new THREE.LineSegments(g, m); lines.frustumCulled = false; scene.add(lines);
+}
+{
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(skinP, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(skinN, 3));
+  const m = new THREE.ShaderMaterial({uniforms:U, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader: skinVS(true), fragmentShader:`varying float vA;varying vec3 vC;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.1,d);if(a<.02)discard;gl_FragColor=vec4(vC*vA*a,1.);}`});
+  const dust = new THREE.Points(g, m); dust.frustumCulled = false; scene.add(dust);
 }
 /* floor glow */
 {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d'); const gr = g.createRadialGradient(64,64,0,64,64,64);
-  gr.addColorStop(0,'rgba(255,60,90,.55)'); gr.addColorStop(.4,'rgba(140,20,50,.18)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+  gr.addColorStop(0,'rgba(236,200,200,.22)'); gr.addColorStop(.45,'rgba(120,40,50,.08)'); gr.addColorStop(1,'rgba(0,0,0,0)');
   g.fillStyle = gr; g.fillRect(0,0,128,128);
   const t = new THREE.CanvasTexture(c);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.2), new THREE.MeshBasicMaterial({map:t, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending}));
@@ -263,7 +297,7 @@ const motes = cloud(260); scene.add(motes);
   for(let i=0;i<260;i++){
     const r = rnd(1.6, 7), th = rnd(0, Math.PI*2);
     a.position.array.set([Math.cos(th)*r, rnd(-3,3.5), Math.sin(th)*r - 1], i*3);
-    a.aColor.array.set(Math.random() < .5 ? [1,.3,.4] : [.5,.6,1], i*3);
+    a.aColor.array.set(Math.random() < .3 ? [1,.35,.4] : [.75,.75,.8], i*3);
     a.aSize.array[i] = rnd(.01,.04); a.aAlpha.array[i] = rnd(.1,.4);
   }
 }
@@ -285,7 +319,7 @@ function heartGeometry(){
 const heartMat = new THREE.MeshPhysicalMaterial({color:0x6e0414, emissive:0xff1a3d, emissiveIntensity:.6, roughness:.28, clearcoat:1, clearcoatRoughness:.12, sheen:.6, sheenColor:new THREE.Color(0xff6a80)});
 const heart = new THREE.Mesh(heartGeometry(), heartMat);
 const heartPivot = new THREE.Group(); heartPivot.position.copy(HEART); heartPivot.rotation.set(.15, -.35, .42);
-heart.scale.setScalar(.085); heartPivot.add(heart); scene.add(heartPivot);
+heart.scale.setScalar(.078); heartPivot.add(heart); scene.add(heartPivot);
 
 /* ================= vessels (space colonization) ================= */
 const MAXN = small ? 12000 : 16000;
@@ -300,7 +334,7 @@ vesselMat.onBeforeCompile = sh => {
     sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
     float wv=0.;
     for(int k=0;k<${NB};k++){float dt=uTime-uBeats[k].x;float f=dt*uSpeed-vDist;wv+=uBeats[k].y*exp(-f*f*12.)*step(0.,dt);}
-    wv*=exp(-vDist*.2);
+    wv*=exp(-vDist*.2)*smoothstep(.0,.45,vDist);
     float bn=clamp((uTime-vBorn)/1.5,0.,1.);
     #ifdef USE_COLOR
     totalEmissiveRadiance+=vColor*(.18+wv*1.25+(1.-bn)*1.3);
@@ -514,33 +548,35 @@ function analyseDemo(dt){
 }
 
 /* ================= UI ================= */
-const ring = $('ring'), rg = ring.getContext('2d'), root = document.documentElement;
-const colNow = new THREE.Color('#e3123a');
-function drawRing(beatEnv){
-  rg.clearRect(0,0,240,240);
-  const hex = '#' + colNow.getHexString();
-  rg.strokeStyle = hex; rg.lineWidth = 3; rg.lineJoin = 'round'; rg.shadowColor = hex; rg.shadowBlur = 12;
-  rg.beginPath();
-  for(let i=0;i<=256;i++){
-    const a = i/256*Math.PI*2 - Math.PI/2;
-    const r = 78 + beatEnv*7 + feat.wave[i%256]*90*(micOn || mode==='demo' ? 1 : 0);
-    const x = 120 + Math.cos(a)*r, y = 120 + Math.sin(a)*r; i ? rg.lineTo(x,y) : rg.moveTo(x,y);
+const scope = $('scope'), sg = scope.getContext('2d'), root = document.documentElement;
+const colNow = new THREE.Color('#d8203a');
+function drawScope(boost){
+  const w = scope.clientWidth, h = scope.clientHeight, dpr = Math.min(devicePixelRatio||1, 2);
+  if(scope.width !== Math.round(w*dpr)){ scope.width = Math.round(w*dpr); scope.height = Math.round(h*dpr); }
+  sg.setTransform(dpr,0,0,dpr,0,0); sg.clearRect(0,0,w,h);
+  const live = micOn || mode === 'demo';
+  sg.strokeStyle = live ? '#' + colNow.getHexString() : 'rgba(236,235,230,.22)';
+  sg.lineWidth = 1.25; sg.lineJoin = 'round'; sg.beginPath();
+  for(let i=0;i<256;i++){
+    const x = i/255*w, taper = Math.sin(Math.PI*i/255);
+    const y = h/2 - clamp((live ? feat.wave[i] : 0)*h*1.15*(1+boost*.4)*taper, -h/2+1, h/2-1);
+    i ? sg.lineTo(x,y) : sg.moveTo(x,y);
   }
-  rg.stroke();
+  sg.stroke();
 }
 let toastT = 0;
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
 let lastStats = '';
 const filled = () => NATTR ? Math.round((1 - aliveCount/NATTR)*100) : 0;
 function updateStats(bpm){
-  const s = `<b>${Math.round(bpm)}</b> úderov/min<br>prekrvenie ${filled()} %`;
-  if(s !== lastStats){ $('stats').innerHTML = s; lastStats = s; }
+  const n = String(Math.round(bpm)), sub = `prekrvenie ${filled()} %`;
+  if(n + sub !== lastStats){ $('num').textContent = n; $('sub').textContent = sub; lastStats = n + sub; }
 }
 function setOrb(){
   const o = $('orb'), lab = $('orbLabel');
-  if(mode === 'demo'){ o.classList.remove('off'); lab.textContent = 'ukážka · ťukni pre mikrofón'; }
-  else if(micOn){ o.classList.remove('off'); lab.textContent = 'počúvam'; }
-  else { o.classList.add('off'); lab.textContent = 'pozastavené'; }
+  if(mode === 'demo'){ o.classList.remove('off'); lab.textContent = 'Zapnúť mikrofón'; }
+  else if(micOn){ o.classList.remove('off'); lab.textContent = 'Počúvam'; }
+  else { o.classList.add('off'); lab.textContent = 'Pozastavené'; }
 }
 async function wake(){ try{ await navigator.wakeLock?.request('screen'); }catch{} }
 document.addEventListener('visibilitychange', () => { if(!document.hidden && micOn){ ac?.resume(); wake(); } });
@@ -572,8 +608,8 @@ $('saveBtn').onclick = () => {
   const w = canvas.width, h = canvas.height, out = document.createElement('canvas'); out.width = w; out.height = h;
   const g = out.getContext('2d'); g.drawImage(canvas, 0, 0);
   const u = Math.max(w, h)/1000, d = new Date();
-  g.fillStyle = 'rgba(251,241,243,.92)'; g.font = `800 ${Math.round(28*u)}px Syne, sans-serif`; g.fillText('Tep', 28*u, h - 54*u);
-  g.fillStyle = 'rgba(184,167,176,.9)'; g.font = `600 ${Math.round(15*u)}px Manrope, sans-serif`;
+  g.fillStyle = 'rgba(236,235,230,.95)'; g.font = `400 ${Math.round(40*u)}px "Instrument Serif", Georgia, serif`; g.fillText('Tep', 28*u, h - 56*u);
+  g.fillStyle = 'rgba(141,139,132,.95)'; g.font = `400 ${Math.round(14*u)}px Geist, system-ui, sans-serif`;
   g.fillText(`prekrvenie ${filled()} % · ${d.toLocaleDateString('sk-SK')}`, 28*u, h - 28*u);
   out.toBlob(async blob => {
     if(!blob){ toast('Obrázok sa nepodarilo vytvoriť'); return; }
@@ -627,10 +663,10 @@ function frame(){
   const ph = now - lastBeat;
   const e1 = (ph-.02)/.07, e2 = (ph-.24)/.06;
   const env = Math.exp(-e1*e1) + .55*Math.exp(-e2*e2);
-  heart.scale.setScalar(.085*(1 + env*lastStr*.16));
+  heart.scale.setScalar(.078*(1 + env*lastStr*.16));
   heartMat.emissiveIntensity = .35 + env*lastStr*1.6;
-  heartLight.intensity = 1.2 + env*lastStr*6;
-  bloom.strength = .7 + env*lastStr*.25;
+  heartLight.intensity = .8 + env*lastStr*3;
+  bloom.strength = .6 + env*lastStr*.15;
 
   /* colour & growth */
   if(feat.voiced){
@@ -656,8 +692,10 @@ function frame(){
   }
   controls.update();
   composer.render();
-  drawRing(env*lastStr);
-  root.style.setProperty('--hue', '#' + colNow.getHexString());
+  drawScope(env*lastStr);
+  $('dot').style.transform = `scale(${1 + feat.level*.9})`;
+  U.uScan.value = -1.9 + ((now*.085) % 1)*3.9;
+  root.style.setProperty('--accent', '#' + colNow.getHexString());
   updateStats(bpm);
   if(!fpsChecked){ fpsAcc += dt; fpsN++; if(fpsAcc > 3){ fps = fpsN/fpsAcc; fpsChecked = true; if(fps < 40 && pr > 1.1) setPR(Math.max(1, pr*.7)); } }
   requestAnimationFrame(frame);
@@ -666,6 +704,9 @@ resetVessels(); resize(); setOrb();
 camera.position.set(0, -.05, camDist);
 $('loading').style.opacity = 0;
 requestAnimationFrame(frame);
+{ const q = new URLSearchParams(location.search);
+  if(q.has('clean')) document.body.classList.add('clean');
+  if(q.has('demo')) $('demoBtn').click(); }
 window.__tep = { stats: () => ({nodes:nN, vessels:vessels.count, filled:filled(), alive:aliveCount, bpm, level:feat.level, pitchT:feat.pitchT, mode, micOn, fps, pr, skin:skinP.length/3, att:NATTR}) };
 </script>
 </body>
