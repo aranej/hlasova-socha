@@ -42,7 +42,7 @@ button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text
 .hint{position:fixed;z-index:2;left:var(--gl);right:var(--gr);bottom:calc(env(safe-area-inset-bottom,0px) + 132px);color:var(--dim);font-size:14px;max-width:34ch;opacity:0;transition:opacity .8s;pointer-events:none}
 
 /* intro */
-.intro{position:fixed;z-index:5;inset:0;display:flex;align-items:flex-end;background:linear-gradient(to top,rgba(10,10,11,.97) 0%,rgba(10,10,11,.9) 55%,rgba(10,10,11,.55) 100%);transition:opacity .6s;overflow:auto}
+.intro{position:fixed;z-index:5;inset:0;display:flex;align-items:flex-end;background:linear-gradient(to top,#0a0a0b 0%,#0a0a0b 22%,rgba(10,10,11,.9) 58%,rgba(10,10,11,.55) 100%);transition:opacity .6s;overflow:auto}
 .intro.gone{opacity:0;pointer-events:none}
 .intro-in{width:100%;max-width:560px;padding:96px var(--gr) calc(env(safe-area-inset-bottom,0px) + 28px) var(--gl)}
 @media (min-width:900px){.intro{align-items:center}.intro-in{padding-left:max(6vw,var(--gl))}}
