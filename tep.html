@@ -163,7 +163,7 @@ const skinMat = new THREE.ShaderMaterial({
     float y=vW.y/.03;float ln=1.-min(abs(fract(y-.5)-.5)/fwidth(y),1.);
     float sy=(vW.y-uScan)/.05;float sc=exp(-sy*sy);
     float d=distance(vW,uHeart);float w=wave(d)*exp(-d*.45);
-    float a=(.005+rim*.2+ln*(.028+rim*.26)+sc*(.1+rim*.3)+w*.35)*uSkin;
+    float a=(.005+rim*.2+ln*(.028+rim*.26)+sc*(.05+rim*.18)+w*.3)*uSkin;
     vec3 c=mix(vec3(.62,.72,.95),vec3(1.,.3,.36),clamp(w*1.4,0.,1.));c=mix(c,vec3(1.,.96,.92),sc*.55);
     gl_FragColor=vec4(c*a,1.);}`
 });
@@ -187,7 +187,7 @@ heartMat.onBeforeCompile = sh => {
       float fr = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.);
       float act = vTag < 1.5 ? uAtr : uVen;
       vec3 glow = vTag < .5 || (vTag > 1.5 && vTag < 2.5) ? vec3(.5,.18,.9) : uBlood;
-      totalEmissiveRadiance += glow*(.06 + act*.8 + uLevel*.12) + glow*fr*.35;`);
+      totalEmissiveRadiance += glow*(.05 + act*.55 + uLevel*.08) + glow*fr*.3;`);
 };
 const heart = new THREE.Mesh(heartGeo, heartMat); scene.add(heart);
 
@@ -230,7 +230,7 @@ const airways = new THREE.Mesh(airGeo, airMat); airways.renderOrder = 4; scene.a
 
 /* ================= generated vessels: space colonization from the ends of the real arteries ================= */
 const MAXN = small ? 12000 : 16000;
-const NXa = new Float32Array(MAXN*3), NPar = new Int32Array(MAXN), NDist = new Float32Array(MAXN), NRad = new Float32Array(MAXN), NVf = new Float32Array(MAXN), NCnt = new Float32Array(MAXN), NSeg = new Int32Array(MAXN);
+const NReg = new Uint8Array(MAXN), NXa = new Float32Array(MAXN*3), NPar = new Int32Array(MAXN), NDist = new Float32Array(MAXN), NRad = new Float32Array(MAXN), NVf = new Float32Array(MAXN), NCnt = new Float32Array(MAXN), NSeg = new Int32Array(MAXN);
 const kids = []; let nN = 0;
 const genMat = new THREE.MeshPhysicalMaterial({color:0x4a0a14, roughness:.3, clearcoat:.8, clearcoatRoughness:.2, envMapIntensity:.8});
 genMat.onBeforeCompile = sh => {
@@ -275,17 +275,36 @@ const att = [];
     att.push(x, y, z);
   }
 }
-const NATTR = att.length/3, aAlive = new Uint8Array(NATTR); let aliveCount = 0, aliveList = [];
+// regions keep each limb fed from its own tree: growth never tries to cross the armpit or the gap between the legs
+const regionOf = (x, y) => y < -.12 ? (x > 0 ? 3 : 4) : (Math.abs(x) > .36 && y < 1.12 ? (x > 0 ? 1 : 2) : 0);
+const NATTR = att.length/3, aAlive = new Uint8Array(NATTR), aReg = new Uint8Array(NATTR); let aliveCount = 0, aliveList = [];
+for(let i=0;i<NATTR;i++) aReg[i] = regionOf(att[i*3], att[i*3+1]);
 const CS = .26, ngrid = new Map(), agrid = new Map();
 const keyOf = (x,y,z) => ((Math.floor(x/CS)+64)*512 + (Math.floor(y/CS)+64))*512 + (Math.floor(z/CS)+64);
 for(let i=0;i<NATTR;i++){ const k = keyOf(att[i*3],att[i*3+1],att[i*3+2]); (agrid.get(k) || agrid.set(k,[]).get(k)).push(i); }
 const accX = new Float32Array(MAXN), accY = new Float32Array(MAXN), accZ = new Float32Array(MAXN), accN = new Uint16Array(MAXN);
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _d = new THREE.Vector3(), _a = new THREE.Vector3(), _c = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0);
-const ROOTS = ['armL','armR','headL','headR','legs'].map(k => ({p:new THREE.Vector3(...SEEDS[k]), dist:0, node:-1, r:k === 'legs' ? .016 : .011}));
+// generated trees start where the real arteries end; arms and legs get a short anatomical lead-in
+// (subclavian -> shoulder, aorta -> bifurcation -> hip) so growth does not have to cross the armpit or the groin
+const ROOTS = [
+  {seed:'armL', reg:1, via:[[.38, 1.0, .0, 1]], r:.011}, {seed:'armR', reg:2, via:[[-.38, 1.0, .0, 2]], r:.011},
+  {seed:'headL', reg:0, via:[], r:.009}, {seed:'headR', reg:0, via:[], r:.009},
+  {seed:'legs', reg:0, via:[[.0, .12, .03, 0], [.13, -.16, .04, 3]], r:.015, keepBif:true}, {from:'bif', via:[[-.13, -.16, .04, 4]], r:.015},
+].map(d => ({...d, p:new THREE.Vector3(...SEEDS[d.seed || 'legs']), dist:0, node:-1}));
 for(const r of ROOTS) r.dist = r.p.distanceTo(HEART)*1.25;
-function addNode(parent, x, y, z, r, col, now, rd){
+let bifNode = -1;
+function nearDeep(x, y, z){
+  let best = null, bd = 1e9;
+  for(let i=-6;i<=6;i++) for(let j=-6;j<=6;j++) for(let k=-6;k<=6;k++){
+    const px = x + i*VX, py = y + j*VX, pz = z + k*VX; if(!deep(px, py, pz)) continue;
+    const d = i*i + j*j + k*k; if(d < bd){ bd = d; best = [px, py, pz]; }
+  }
+  return best || [x, y, z];
+}
+function addNode(parent, x, y, z, r, col, now, rd, reg){
   const i = nN++;
+  NReg[i] = reg ?? (parent >= 0 ? NReg[parent] : 0);
   NXa[i*3]=x; NXa[i*3+1]=y; NXa[i*3+2]=z; NPar[i]=parent; NRad[i]=r; kids[i] = []; NSeg[i] = -1;
   const k = keyOf(x,y,z); (ngrid.get(k) || ngrid.set(k,[]).get(k)).push(i);
   if(parent < 0) return i;
@@ -313,14 +332,14 @@ function scStep(f, now){
   if(aliveList.length > aliveCount*1.5 + 50){ let w = 0; for(const j of aliveList) if(aAlive[j]) aliveList[w++] = j; aliveList.length = w; }
   for(const j of aliveList){
     if(!aAlive[j]) continue;
-    const ax = att[j*3], ay = att[j*3+1], az = att[j*3+2];
+    const ax = att[j*3], ay = att[j*3+1], az = att[j*3+2], ar = aReg[j];
     const yn = (ay+1.7)/3.4, w = .28 + .72*Math.exp(-((yn-f.pitchT)*(yn-f.pitchT))/.07);
     if(sr() > w) continue;
     const ix = Math.floor(ax/CS), iy = Math.floor(ay/CS), iz = Math.floor(az/CS), rr = Dcur > CS ? 2 : 1;
     let best = -1, bd = D2;
     for(let a=-rr;a<=rr;a++) for(let b=-rr;b<=rr;b++) for(let c=-rr;c<=rr;c++){
       const arr = ngrid.get(((ix+a+64)*512 + (iy+b+64))*512 + (iz+c+64)); if(!arr) continue;
-      for(const n of arr){ const dx=ax-NXa[n*3], dy=ay-NXa[n*3+1], dz=az-NXa[n*3+2]; const d2 = dx*dx+dy*dy+dz*dz; if(d2 < bd){ bd = d2; best = n; } }
+      for(const n of arr){ if(NReg[n] !== ar) continue; const dx=ax-NXa[n*3], dy=ay-NXa[n*3+1], dz=az-NXa[n*3+2]; const d2 = dx*dx+dy*dy+dz*dz; if(d2 < bd){ bd = d2; best = n; } }
     }
     if(best < 0) continue;
     if(accN[best] === 0) touched.push(best);
@@ -420,9 +439,53 @@ floor.rotation.x = -Math.PI/2; floor.position.y = FLOOR_Y; floor.renderOrder = 2
 
 /* ================= state, step & reset ================= */
 let front = 0, scAcc = 0, voiceTime = 0, filledToast = false;
+// main limb arteries follow the real limb centre lines found in the body volume (brachial/radial, femoral/tibial)
+const colAny = (x, y) => { for(let z=OZ+VX/2; z<OZ+GZ*VX; z+=VX) if(inside(x, y, z)) return true; return false; };
+const zMid = (x, y) => { let s = 0, n = 0; for(let z=OZ+VX/2; z<OZ+GZ*VX; z+=VX) if(inside(x, y, z)){ s += z; n++; } return n ? s/n : 0; };
+function centerline(side, kind){
+  const pts = [];
+  if(kind === 'arm'){
+    for(let y=.86; y > -.4; y -= .05){
+      let a = null, b = null;
+      for(let x=side*.97; Math.abs(x) > .26; x -= side*VX){ if(colAny(x, y)){ if(a === null) a = x; b = x; } else if(a !== null) break; }
+      if(a === null){ if(pts.length) break; continue; }
+      const cx = (a + b)/2;
+      if(pts.length && Math.abs(cx - pts[pts.length-1][0]) > .08) break;  // ran off the hand onto the thigh
+      pts.push([cx, y, zMid(cx, y)]);
+    }
+  } else {
+    for(let y=-.24; y > -1.6; y -= .06){
+      let a = null, b = null;
+      for(let x=side*.01; Math.abs(x) < .6; x += side*VX){ if(colAny(x, y)){ if(a === null) a = x; b = x; } else if(a !== null) break; }
+      if(a === null) break;
+      const cx = (a + b)/2;
+      if(pts.length && Math.abs(cx - pts[pts.length-1][0]) > .08) break;
+      pts.push([cx, y, zMid(cx, y)]);
+    }
+  }
+  return pts.filter((_, i) => i % 2 === 0 || i === pts.length - 1);
+}
+for(const r of ROOTS){
+  const side = r.seed === 'armL' || (r.seed === 'legs') ? 1 : -1;
+  if(r.seed === 'armL' || r.seed === 'armR') r.via.push(...centerline(side, 'arm').map(p => [...p, r.reg]));
+  if(r.seed === 'legs') r.via.push(...centerline(1, 'leg').map(p => [...p, 3]));
+  if(r.from === 'bif') r.via.push(...centerline(-1, 'leg').map(p => [...p, 4]));
+}
 function activateRoots(now){
-  for(const r of ROOTS) if(r.node < 0 && front >= r.dist*.8){
-    r.node = addNode(-1, r.p.x, r.p.y, r.p.z, r.r, _c, now, 0); NDist[r.node] = r.dist;
+  for(const r of ROOTS){
+    if(r.node >= 0 || front < r.dist*.8) continue;
+    if(r.from === 'bif' && bifNode < 0) continue;
+    let cur;
+    if(r.from === 'bif') cur = r.node = bifNode;
+    else { cur = r.node = addNode(-1, r.p.x, r.p.y, r.p.z, r.r, _c, now, 0, r.reg); NDist[cur] = r.dist; }
+    blood(.45, _c);
+    for(let v=0; v<r.via.length; v++){
+      const [tx, ty, tz] = nearDeep(r.via[v][0], r.via[v][1], r.via[v][2]), reg = r.via[v][3];
+      const sx = NXa[cur*3], sy = NXa[cur*3+1], sz = NXa[cur*3+2], len = Math.hypot(tx-sx, ty-sy, tz-sz), n = Math.max(1, Math.round(len/(SEG*1.6)));
+      const rr = r.r*(1 - .45*v/Math.max(1, r.via.length-1));
+      for(let k=1;k<=n;k++){ NVf[nN] = 1; cur = addNode(cur, sx + (tx-sx)*k/n, sy + (ty-sy)*k/n, sz + (tz-sz)*k/n, rr, _c, now, rr*.8, reg); }
+      if(r.keepBif && v === 0) bifNode = cur;
+    }
   }
 }
 function tepStep(f, ctx){
@@ -432,7 +495,7 @@ function tepStep(f, ctx){
   front = Math.min(FRONT_MAX, front + STEP*(.05 + f.level*.3));
   activateRoots(now);
   if(ROOTS.some(r => r.node >= 0)){
-    scAcc += STEP*(.6 + f.level*3);
+    scAcc += STEP*(.45 + f.level*2.4);
     let it = 0; while(scAcc >= 1 && it < 2){ scStep(f, now); scAcc -= 1; it++; }
     if(scAcc > 2) scAcc = 2;
   }
@@ -442,6 +505,7 @@ function resetTep(seed){
   nN = 0; gen.count = 0; ngrid.clear(); kids.length = 0; aliveCount = NATTR; aAlive.fill(1); aliveList = Array.from({length:NATTR}, (_, i) => i);
   accX.fill(0); accY.fill(0); accZ.fill(0); accN.fill(0); Dcur = .22; filledToast = false; lo = Infinity; hi = -1;
   for(const r of ROOTS) r.node = -1;
+  bifNode = -1;
 }
 
 /* ================= stats ================= */
@@ -494,7 +558,7 @@ function frame(){
   const ph = now - lastBeat, e1 = (ph - .04)/.06, e2 = (ph - .2)/.08;
   U.uAtr.value = Math.exp(-e1*e1)*(.6 + lastStr*.5);
   U.uVen.value = Math.exp(-e2*e2)*(.6 + lastStr*.6);
-  heartLight.intensity = .4 + U.uVen.value*1.6;
+  heartLight.intensity = .3 + U.uVen.value*1.1;
   bloom.strength = .55 + U.uVen.value*.12;
   // breathing: exhale while speaking, inhale in pauses
   breath = clamp(breath + (feat.voiced ? -dt*.12 : dt*.5*(1.05 - breath)), 0, 1);
@@ -548,6 +612,7 @@ resize();
 camera.position.set(0, bodyTarget.y, camDist); controls.target.copy(bodyTarget);
 $('loading').style.opacity = 0;
 requestAnimationFrame(frame);
+window.__tepDbg = { att, NXa, aAlive, aReg, NReg, get nN(){ return nN; } };
 window.__tep = { app: () => app, fingerprint: () => { let h = 0; for(let i=0;i<nN*3;i+=5) h = (h*31 + Math.round(NXa[i]*1e4))|0; return [nN, aliveCount, Math.round(front*1e4), h]; },
   stats: () => ({nodes:nN, gen:gen.count, front:+front.toFixed(3), filled:filled(), alive:aliveCount, att:NATTR, bpm:Math.round(bpm), level:feat.level, pitchT:feat.pitchT, fps, pr, mirror:mirror.visible, ...app.debug()}) };
 </script>
