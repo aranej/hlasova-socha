@@ -75,7 +75,7 @@ const plate = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMate
   vertexShader:`uniform vec2 uC;uniform float uS;varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(uC+position.xy*uS,-1.,1.);}`,
   fragmentShader:`varying vec2 vP;uniform float uGlow;void main(){
     float r=length(vP);float brushed=.0035*sin(r*240.)+.002*sin(r*83.+1.3);
-    vec3 c=mix(vec3(.062,.061,.058),vec3(.04,.04,.038),smoothstep(0.,1.45,r))+brushed;
+    vec3 c=mix(vec3(.034,.033,.031),vec3(.02,.02,.019),smoothstep(0.,1.45,r))+brushed*.6;
     float e=max(abs(vP.x),abs(vP.y));c+=vec3(.9,.78,.55)*smoothstep(.985,1.,e)*(.18+uGlow*.25);
     gl_FragColor=vec4(c,1.);}`
 }));
@@ -122,9 +122,10 @@ let glow = 0, kick = 0;
 function simulate(dt, A){
   const k = dt * 60;
   if(A < .025 && kick < .01) return;
-  const J = .028 * k, extra = Math.max(0, A - .78) * .35 + kick;
+  // random walk scales with sqrt(dt), drift with dt, so the look is the same at 20 and 120 fps
+  const J = .048 * Math.sqrt(k), extra = Math.max(0, A - .78) * .35 + kick, floor = .05 * A;
   const dm = MODES[mix < .5 ? cur : nxt], a = Math.PI * dm[0], b = Math.PI * dm[1], sg = dm[2];
-  const D = .0075 * k * Math.min(1, A * 1.6) / a, H = Math.PI / 2;
+  const D = .005 * k * Math.min(1, A * 1.6) / a, H = Math.PI / 2;
   for(let i=0;i<N;i++){
     let x = P[i*2], y = P[i*2+1];
     const X = (x + 1) * .5, Y = (y + 1) * .5;
@@ -134,7 +135,7 @@ function simulate(dt, A){
     const saX = cosf(a*X - H), sbY = cosf(b*Y - H), sbX = cosf(b*X - H), saY = cosf(a*Y - H);
     const fd = caX*cbY + sg*cbX*caY;
     const gx = -a*saX*cbY - sg*b*sbX*caY, gy = -b*caX*sbY - sg*a*cbX*saY;
-    const st = J * (A * Math.min(1.4, Math.abs(f)) + extra);
+    const st = J * (A * Math.min(1.4, Math.abs(f)) + floor + extra);
     x += (xr() - .5) * st * 2 - fd * gx * D; y += (xr() - .5) * st * 2 - fd * gy * D;
     if(x < -1) x = -2 - x; else if(x > 1) x = 2 - x;
     if(y < -1) y = -2 - y; else if(y > 1) y = 2 - y;
