@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0b">
 <title>Rezonancia</title>
-<meta name="description" content="Hovor a sleduj, čo tvoj hlas vytvorí. Hlasová socha a Tep: živé 3D obrazy, ktoré rastú z tvojho hlasu.">
+<meta name="description" content="Hovor a sleduj, čo tvoj hlas vytvorí. Hlasová socha, Tep a Kymatika: živé obrazy, ktoré rastú z tvojho hlasu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500&display=swap" rel="stylesheet">
@@ -13,12 +13,12 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0b'/%3E%3Cpath d='M12 32h8l4-10 6 22 6-18 4 8 3-2h9' stroke='%23ecebe6' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 html,body{height:auto;overflow:auto;overflow-x:clip}
-main{max-width:1180px;margin:auto;padding:calc(env(safe-area-inset-top,0px) + clamp(40px,8vw,96px)) var(--gr) calc(env(safe-area-inset-bottom,0px) + 40px) var(--gl)}
+main{max-width:1320px;margin:auto;padding:calc(env(safe-area-inset-top,0px) + clamp(40px,8vw,96px)) var(--gr) calc(env(safe-area-inset-bottom,0px) + 40px) var(--gl)}
 header{display:grid;gap:18px;margin-bottom:clamp(36px,6vw,72px)}
 h1{font:400 clamp(64px,15vw,168px)/.84 var(--serif);letter-spacing:-.025em;margin-left:-.04em}
 h1 em{font-style:italic}
 .lead{font-size:clamp(17px,1.8vw,20px);color:#c9c7c0;max-width:38ch;line-height:1.45}
-.works{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:clamp(36px,4vw,40px)}
+.works{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:clamp(36px,3.5vw,40px)}
 .work{display:block;color:inherit}
 .frame{position:relative;aspect-ratio:1040/1360;overflow:hidden;border-radius:4px;background:#111}
 .frame img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1.2s cubic-bezier(.2,.7,.2,1),filter .6s}
@@ -61,10 +61,19 @@ footer p{max-width:58ch}
         <div class="how"><span>hlasitosť: sila úderov</span><span>tón: kam krv tečie</span><span>ticho: pokoj</span></div>
       </div>
     </a>
+    <a class="work" href="kymatika.html">
+      <div class="frame"><img src="kymatika.jpg" width="1040" height="1360" alt="Piesok na tmavej kovovej doske zhrnutý do súmerného Chladniho obrazca"></div>
+      <div class="cap">
+        <h2>Kymatika</h2>
+        <span class="open">Otvoriť <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        <p>Piesok na kovovej doske sa zhrnie do obrazca. Každý poltón tvojho hlasu má vlastný.</p>
+        <div class="how"><span>tón: obrazec</span><span>hlasitosť: chvenie</span><span>ticho: piesok leží</span></div>
+      </div>
+    </a>
   </section>
 
   <footer>
-    <p>Obe variácie potrebujú mikrofón. Zvuk sa nikam neposiela ani neukladá, všetko beží v tvojom zariadení.</p>
+    <p>Všetky tri potrebujú mikrofón. Zvuk sa nikam neposiela ani neukladá, všetko beží v tvojom zariadení.</p>
     <p>Najlepšie v Chrome.</p>
   </footer>
 </main>
