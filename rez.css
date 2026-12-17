@@ -42,10 +42,12 @@ button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text
 .hint{position:fixed;z-index:2;left:var(--gl);right:var(--gr);bottom:calc(env(safe-area-inset-bottom,0px) + 158px);color:var(--dim);font-size:14px;max-width:34ch;opacity:0;transition:opacity .8s;pointer-events:none}
 
 /* intro */
-.intro{position:fixed;z-index:5;inset:0;display:flex;align-items:flex-end;background:linear-gradient(to top,#0a0a0b 0%,#0a0a0b 22%,rgba(10,10,11,.9) 58%,rgba(10,10,11,.55) 100%);transition:opacity .6s;overflow:auto}
+.intro{position:fixed;z-index:5;inset:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:linear-gradient(to top,#0a0a0b 0%,#0a0a0b 22%,rgba(10,10,11,.9) 58%,rgba(10,10,11,.55) 100%);transition:opacity .6s;overflow:auto}
 .intro.gone{opacity:0;pointer-events:none}
 .intro-in{width:100%;max-width:560px;padding:96px var(--gr) calc(env(safe-area-inset-bottom,0px) + 28px) var(--gl)}
-@media (min-width:900px){.intro{align-items:center}.intro-in{padding-left:max(6vw,var(--gl))}}
+/* auto margin (not flex-end) keeps a tall intro scrollable from its top on small phones */
+.intro-in{margin-top:auto}
+@media (min-width:900px){.intro-in{margin-block:auto;padding-left:max(6vw,var(--gl))}}
 .intro h1{font:400 clamp(72px,20vw,132px)/.86 var(--serif);letter-spacing:-.02em;margin:0 0 18px -.04em}
 .intro h1 em{font-style:italic;color:var(--accent)}
 .lede{font-size:17px;line-height:1.5;color:#c9c7c0;max-width:36ch;margin-bottom:24px}
@@ -86,7 +88,7 @@ button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text
 
 /* calibration + profile sheets */
 .cal,.sheet{position:fixed;z-index:9;inset:0;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,10,11,.72)}
-.cal-in,.sheet-in{width:100%;max-width:520px;background:#111112;border-top:1px solid var(--line);padding:26px var(--gr) calc(env(safe-area-inset-bottom,0px) + 26px) var(--gl)}
+.cal-in,.sheet-in{width:100%;max-width:520px;max-height:100%;overflow-y:auto;background:#111112;border-top:1px solid var(--line);padding:26px var(--gr) calc(env(safe-area-inset-bottom,0px) + 26px) var(--gl)}
 @media (min-width:600px){.cal,.sheet{align-items:center}.cal-in,.sheet-in{border:1px solid var(--line);border-radius:10px;padding:28px}}
 .cal-step{font:400 28px/1.15 var(--serif);margin-bottom:16px}
 .cal-bar{height:2px;background:var(--line);margin-bottom:14px}
