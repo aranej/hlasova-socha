@@ -118,7 +118,7 @@ function field(md, X, Y){
 }
 
 /* ---------- simulation ---------- */
-let glow = 0, kick = 0;
+let glow = 0, kick = 0, simAcc = 0;
 function simulate(dt, A){
   const k = dt * 60;
   if(A < .025 && kick < .01) return;
@@ -186,8 +186,10 @@ function frame(){
   }
   if(mix < 1){ mix = Math.min(1, mix + dt / .55); if(mix >= 1) cur = nxt; }
   kick *= Math.exp(-dt * 3);
-  simulate(dt, A);
-  upload();
+  // sand hops at a fixed 20 Hz: discrete jumps settle onto the nodal lines far better than tiny continuous steps
+  simAcc += dt; let hops = 0;
+  while(simAcc >= 1/20 && hops < 3){ simAcc -= 1/20; simulate(1/20, A); hops++; }
+  if(hops) upload();
   glow = lerp(glow, A, .1); U.uGlow.value = glow;
   U.uCol.value.setRGB(.94 + glow*.04, .9 - glow*.06, .81 - glow*.16);
   bloom.strength = .16 + glow * .18;
