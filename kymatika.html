@@ -98,7 +98,7 @@ const sand = new THREE.Points(sg, new THREE.ShaderMaterial({
   uniforms:U, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
   vertexShader:`attribute float shade;uniform vec2 uC;uniform float uS,uPR,uSize;varying float vS;
     void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(uC+position.xy*uS,0.,1.);gl_PointSize=uSize*uPR;vS=shade;}`,
-  fragmentShader:`uniform vec3 uCol;varying float vS;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(uCol*vS*.5*smoothstep(.5,.2,d),1.);}`
+  fragmentShader:`uniform vec3 uCol;uniform float uPR;varying float vS;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(uCol*vS*(.62/uPR)*smoothstep(.5,.2,d),1.);}`
 }));
 sand.frustumCulled = false; scene.add(sand);
 
@@ -123,9 +123,9 @@ function simulate(dt, A){
   const k = dt * 60;
   if(A < .025 && kick < .01) return;
   // random walk scales with sqrt(dt), drift with dt, so the look is the same at 20 and 120 fps
-  const J = .048 * Math.sqrt(k), extra = Math.max(0, A - .78) * .35 + kick, floor = .05 * A;
+  const J = .04 * Math.sqrt(k), extra = Math.max(0, A - .78) * .35 + kick, floor = .015 * A;
   const dm = MODES[mix < .5 ? cur : nxt], a = Math.PI * dm[0], b = Math.PI * dm[1], sg = dm[2];
-  const D = .005 * k * Math.min(1, A * 1.6) / a, H = Math.PI / 2;
+  const D = .006 * k * Math.min(1, A * 1.6) / a, H = Math.PI / 2;
   for(let i=0;i<N;i++){
     let x = P[i*2], y = P[i*2+1];
     const X = (x + 1) * .5, Y = (y + 1) * .5;
@@ -190,7 +190,7 @@ function frame(){
   upload();
   glow = lerp(glow, A, .1); U.uGlow.value = glow;
   U.uCol.value.setRGB(.94 + glow*.04, .9 - glow*.06, .81 - glow*.16);
-  bloom.strength = .26 + glow * .3;
+  bloom.strength = .16 + glow * .18;
   composer.render();
   app.draw('#e2c08a');
   const nt = note(), md = MODES[mix < 1 ? nxt : cur];
