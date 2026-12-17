@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#0a0a0b">
+<meta name="theme-color" content="#040407">
 <title>Hlasová socha · Rezonancia</title>
-<meta name="description" content="Hovor a z tvojho hlasu rastie svetelný koral. Hlasitosť tvaruje hrúbku, výška tónu farbu, krik ostré kryštály. Každá veta je nová vrstva.">
+<meta name="description" content="Hovor a z tvojho hlasu vyrastá svetelný koral na zrkadlovom dne. Hlasitosť tvaruje hrúbku, výška tónu farbu, krik kryštály, každá slabika rozsvieti celú sochu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500&display=swap" rel="stylesheet">
@@ -22,26 +22,26 @@
   <div class="readout"><span class="num" id="num">0</span><span class="unit" id="unit">vrstiev</span><span class="sub" id="sub">0:00 hlasu</span></div>
 </header>
 
-<p class="hint" id="hint">Hovor, spievaj, šepkaj alebo krič. Každá veta pridá vrstvu.</p>
+<p class="hint" id="hint">Hovor, spievaj, šepkaj alebo krič. Každá veta pridá vrstvu, každá slabika rozsvieti celú sochu.</p>
 
 <footer class="hud-bottom" id="hud"></footer>
 
 <section class="intro" id="intro"><div class="intro-in">
   <h1>Hlasová <em>socha</em></h1>
-  <p class="lede">Tvoj hlas sa mení na svetelný koral, ktorý rastie s každou vetou. Na konci máš sochu celého rozhovoru.</p>
+  <p class="lede">Z tvojho hlasu vyrastá svetelný koral na zrkadlovom dne. Rastie s každou vetou a žiari s každou slabikou. Na konci máš sochu celého rozhovoru.</p>
   <dl class="key">
     <dt>Hlasitosť</dt><dd>hrúbka a rýchlosť rastu</dd>
     <dt>Výška tónu</dt><dd>farba, od indigovej po jantárovú</dd>
-    <dt>Krik</dt><dd>ostré kryštály</dd>
-    <dt>Šepot</dt><dd>jemné svetlé vlákna</dd>
-    <dt>Pauza</dt><dd>uzavrie vrstvu</dd>
+    <dt>Slabiky</dt><dd>svetelné pulzy celou sochou</dd>
+    <dt>Krik</dt><dd>dúhové kryštály</dd>
+    <dt>Šepot</dt><dd>tenké akvamarínové vlákna</dd>
+    <dt>Pauza</dt><dd>uzavrie vrstvu svietiacimi perlami</dd>
   </dl>
   <p class="resume" id="resume" hidden></p>
   <div class="err" id="err" hidden></div>
   <div class="actions"><button class="primary" id="startBtn">Začať hovoriť</button><button class="link" id="demoBtn">Ukážka bez mikrofónu</button><button class="link" id="calBtn">Nastaviť citlivosť</button></div>
   <p class="fine">Zvuk sa nikam neposiela ani neukladá. Všetko beží v tvojom zariadení.</p>
 </div></section>
-
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -53,246 +53,267 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {createApp, seeded, STEP} from './core.js';
+import {createApp, seeded, STEP, clamp, lerp} from './core.js';
 
 const $ = id => document.getElementById(id);
-const clamp = (x,a=0,b=1) => Math.min(b,Math.max(a,x));
-const lerp = (a,b,t) => a+(b-a)*t;
 const rnd = (a=0,b=1) => a+Math.random()*(b-a);
 let sr = seeded(1), FAST = false, feat = null, app = null;
 const srnd = (a=0,b=1) => a+sr()*(b-a);
+const small = Math.min(innerWidth, innerHeight) < 700;
 
-/* ---------- renderer & scene ---------- */
+/* ================= renderer & scene ================= */
 const canvas = $('stage');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
 let pr = Math.min(devicePixelRatio||1, 1.75);
-renderer.setPixelRatio(pr);
-renderer.setSize(innerWidth, innerHeight, false);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-
 const scene = new THREE.Scene();
-{
-  const c = document.createElement('canvas'); c.width = c.height = 512;
-  const g = c.getContext('2d');
-  const gr = g.createRadialGradient(256,230,10,256,256,380);
-  gr.addColorStop(0,'#161226'); gr.addColorStop(.45,'#0c0b12'); gr.addColorStop(1,'#060608');
-  g.fillStyle = gr; g.fillRect(0,0,512,512);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  scene.background = t;
-}
-scene.fog = new THREE.FogExp2(0x08080c, 0.035);
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const BG = new THREE.Color(0x050509);
+scene.background = BG;
+scene.fog = new THREE.FogExp2(0x050509, .05);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
 
-const camera = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 0.05, 200);
-camera.position.set(0, 1.2, 6.5);
+const camera = new THREE.PerspectiveCamera(38, innerWidth/innerHeight, .05, 120);
+camera.position.set(0, 2.1, 6.2);
 const controls = new OrbitControls(camera, canvas);
-controls.enableDamping = true; controls.dampingFactor = 0.06;
-controls.enablePan = false; controls.minDistance = 1.5; controls.maxDistance = 25;
-controls.autoRotate = true; controls.autoRotateSpeed = 0.5;
-controls.target.set(0, 0.2, 0);
+controls.enableDamping = true; controls.dampingFactor = .06; controls.enablePan = false;
+controls.minDistance = 1.4; controls.maxDistance = 22; controls.minPolarAngle = .35; controls.maxPolarAngle = 1.5;
+controls.target.set(0, .8, 0);
 let userTouchedAt = -1e9;
 controls.addEventListener('start', () => userTouchedAt = performance.now());
 controls.addEventListener('end', () => userTouchedAt = performance.now());
 
-scene.add(new THREE.HemisphereLight(0x9fa8ff, 0x1a0820, 0.35));
-const keyLight = new THREE.DirectionalLight(0xffffff, 0.9); keyLight.position.set(3,5,4); scene.add(keyLight);
-const heartLight = new THREE.PointLight(0xff4fa3, 6, 7, 1.6); scene.add(heartLight);
+scene.add(new THREE.HemisphereLight(0x8a90ff, 0x050508, .22));
+const key = new THREE.DirectionalLight(0xffffff, .55); key.position.set(3, 6, 4); scene.add(key);
+const seedLight = new THREE.PointLight(0x9d6bff, 3, 6, 1.7); seedLight.position.set(0, .35, 0); scene.add(seedLight);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth/2, innerHeight/2), 0.5, 0.4, 0.9);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth/2, innerHeight/2), .7, .55, .78);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
+const finish = new ShaderPass({
+  uniforms:{tDiffuse:{value:null}, uTime:{value:0}, uRes:{value:new THREE.Vector2(1,1)}},
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform sampler2D tDiffuse;uniform float uTime;uniform vec2 uRes;varying vec2 vUv;
+  void main(){vec2 d=vUv-.5;float r2=dot(d,d);float ca=.006*r2;
+    vec3 c=vec3(texture2D(tDiffuse,vUv+d*ca).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-d*ca).b);
+    c*=1.-smoothstep(.12,.62,r2)*.5;
+    float n=fract(sin(dot(floor(vUv*uRes)+fract(uTime*7.)*97.,vec2(12.9898,78.233)))*43758.5453);
+    c+=(n-.5)*.03;gl_FragColor=vec4(c,1.);}`
+});
+composer.addPass(finish);
 composer.setPixelRatio(pr);
 
-/* ---------- palette ---------- */
-const STOPS = ['#3a2cff','#7a45ff','#c03cff','#ff3d9a','#ff6a4d','#ffb23d','#ffe08a'].map(c => new THREE.Color(c));
-const WHISPER = new THREE.Color('#bfe6ff');
-const _c = new THREE.Color();
-function paletteAt(t, out = new THREE.Color()){
-  t = clamp(t) * (STOPS.length-1);
-  const i = Math.min(STOPS.length-2, Math.floor(t));
-  return out.copy(STOPS[i]).lerp(STOPS[i+1], t-i);
-}
+/* ================= voice-driven uniforms ================= */
+const NB = 8;
+const UNI = {uTime:{value:0}, uBeats:{value:Array.from({length:NB}, () => new THREE.Vector2(-99, 0))}, uSpeed:{value:3.3}, uPulseCol:{value:new THREE.Color('#9d6bff')}, uLevel:{value:0}};
+let beatSlot = 0;
+const clock = new THREE.Clock();
+function pulse(str){ UNI.uBeats.value[beatSlot].set(clock.elapsedTime, str); beatSlot = (beatSlot+1) % NB; }
 
-/* ---------- materials with glow from instance colour ---------- */
-function glowMat(opts){
-  const boost = opts.boost ?? 0.4; delete opts.boost;
-  const m = new THREE.MeshStandardMaterial(opts);
-  m.userData.boost = {value: boost};
-  m.onBeforeCompile = sh => {
-    sh.uniforms.uBoost = m.userData.boost;
-    sh.fragmentShader = 'uniform float uBoost;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance += vColor * uBoost;\n#endif');
+/* luminous material: rim light, inner glow, light pulses travelling from the root, glow of fresh growth */
+function enhance(mat, {taper = false, polyp = false, base = .14, rim = .85} = {}){
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, UNI);
+    sh.vertexShader = `attribute float aDist;attribute float aBorn;${taper ? 'attribute float aTaper;' : ''}${polyp ? 'attribute float aKind;varying float vKind;' : ''}
+uniform float uTime;uniform float uLevel;varying float vDist;varying float vBorn;\n` +
+      sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      ${taper ? 'transformed.xz *= mix(1.0, aTaper, position.y + .5);' : ''}
+      ${polyp ? 'transformed *= 1. + aKind*(uLevel*.5 + .07*sin(uTime*2.2 + aDist*4.)); vKind = aKind;' : ''}
+      vDist = aDist; vBorn = aBorn;`);
+    sh.fragmentShader = `uniform float uTime;uniform float uSpeed;uniform vec2 uBeats[${NB}];uniform vec3 uPulseCol;uniform float uLevel;varying float vDist;varying float vBorn;${polyp ? 'varying float vKind;' : ''}\n` +
+      sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      #ifdef USE_COLOR
+      float wv = 0.;
+      for(int k=0;k<${NB};k++){ float dt = uTime-uBeats[k].x; float f = dt*uSpeed - vDist; wv += uBeats[k].y*exp(-f*f*4.)*step(0.,dt)*exp(-dt*.3); }
+      float bn = clamp((uTime - vBorn)/1.6, 0., 1.);
+      float fr = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.2);
+      float kb = ${polyp ? '1. + vKind*1.6' : '1.'};
+      totalEmissiveRadiance += vColor*(${base.toFixed(3)} + uLevel*.1)*kb + vColor*fr*${rim.toFixed(3)} + mix(vColor, uPulseCol, .55)*wv*1.4*kb + vColor*(1.-bn)*1.3;
+      #endif`);
   };
-  return m;
+  return mat;
 }
-const branchMat = glowMat({color:0xffffff, roughness:.3, metalness:.2, envMapIntensity:.7, boost:.32});
-const shardMat  = glowMat({color:0xffffff, roughness:.12, metalness:.55, envMapIntensity:1.4, flatShading:true, boost:.5});
+const branchMat = enhance(new THREE.MeshPhysicalMaterial({color:0x4d4d4d, roughness:.3, metalness:0, clearcoat:.9, clearcoatRoughness:.22, envMapIntensity:.9}), {taper:true, rim:1.05, base:.22});
+const jointMat  = enhance(new THREE.MeshPhysicalMaterial({color:0x5a5a5a, roughness:.18, clearcoat:1, clearcoatRoughness:.1, envMapIntensity:1}), {polyp:true, base:.2});
+const shardMat  = enhance(new THREE.MeshPhysicalMaterial({color:0x6a6a6a, roughness:.06, metalness:.15, iridescence:1, iridescenceIOR:1.38, iridescenceThicknessRange:[180, 720], clearcoat:1, flatShading:true, envMapIntensity:1.7}), {base:.1, rim:1.25});
+// the reflection uses a cheaper material with the same glow
+const mirSeg   = enhance(new THREE.MeshStandardMaterial({color:0x303030, roughness:.6}), {taper:true, base:.22});
+const mirJoint = enhance(new THREE.MeshStandardMaterial({color:0x303030, roughness:.6}), {polyp:true, base:.2});
+const mirShard = enhance(new THREE.MeshStandardMaterial({color:0x303030, roughness:.4, flatShading:true}), {base:.1});
 
-const MAX_SEG = 16000, MAX_JOINT = 4000, MAX_SHARD = 2600;
-function makeInst(geo, mat, max){
+/* ================= instanced sculpture ================= */
+const MAX_SEG = 16000, MAX_JOINT = 4200, MAX_SHARD = 3000;
+function inst(geo, mat, max, extra){
+  for(const [n, sz] of extra) geo.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(max*sz), sz).setUsage(THREE.DynamicDrawUsage));
   const m = new THREE.InstancedMesh(geo, mat, max);
   m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max*3), 3);
-  m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max*3), 3).setUsage(THREE.DynamicDrawUsage);
   m.count = 0; m.frustumCulled = false;
-  m.userData.lo = Infinity; m.userData.hi = -1;
+  m.userData = {lo:Infinity, hi:-1, extra:extra.map(([n, sz]) => [geo.attributes[n], sz])};
   return m;
 }
-const sculpt = new THREE.Group(); scene.add(sculpt);
-const segs   = makeInst(new THREE.CylinderGeometry(1, 1, 1, 7, 1, true), branchMat, MAX_SEG);
-const joints = makeInst(new THREE.IcosahedronGeometry(1, 1), branchMat, MAX_JOINT);
-const shardGeo = new THREE.ConeGeometry(1, 1, 4); shardGeo.translate(0, .5, 0);
-const shards = makeInst(shardGeo, shardMat, MAX_SHARD);
-sculpt.add(segs, joints, shards);
-
-const heart = new THREE.Mesh(new THREE.IcosahedronGeometry(.16, 3),
-  new THREE.MeshStandardMaterial({color:0x220a2a, emissive:0xff4fa3, emissiveIntensity:2, roughness:.3}));
-sculpt.add(heart);
-
-/* ---------- particles: spores + dust ---------- */
-const pMat = new THREE.ShaderMaterial({
-  uniforms:{uPR:{value:pr}},
-  vertexShader:`attribute vec3 aColor;attribute float aSize;attribute float aAlpha;varying vec3 vC;varying float vA;uniform float uPR;
-  void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=aSize*uPR*(420./-mv.z);vC=aColor;vA=aAlpha;}`,
-  fragmentShader:`varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,0.,d);a*=a;if(a<.01)discard;gl_FragColor=vec4(vC*a*vA,1.);}`,
-  transparent:true, depthWrite:false, blending:THREE.AdditiveBlending
-});
-function pointCloud(n){
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));
-  g.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(n),1));
-  g.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n),1).setUsage(THREE.DynamicDrawUsage));
-  const p = new THREE.Points(g, pMat); p.frustumCulled = false; return p;
+function mirrorOf(m, mat){
+  const r = new THREE.InstancedMesh(m.geometry, mat, m.instanceMatrix.count);
+  r.instanceMatrix = m.instanceMatrix; r.instanceColor = m.instanceColor; r.count = 0; r.frustumCulled = false; return r;
 }
-const DUST = 600;
-const dust = pointCloud(DUST); scene.add(dust);
+const shardGeo = new THREE.LatheGeometry([new THREE.Vector2(0, -.06), new THREE.Vector2(.55, .06), new THREE.Vector2(.62, .7), new THREE.Vector2(0, 1)], 6);
+const segs   = inst(new THREE.CylinderGeometry(1, 1, 1, 10, 1, true), branchMat, MAX_SEG, [['aTaper',1],['aDist',1],['aBorn',1]]);
+const joints = inst(new THREE.IcosahedronGeometry(1, 2), jointMat, MAX_JOINT, [['aDist',1],['aBorn',1],['aKind',1]]);
+const shards = inst(shardGeo, shardMat, MAX_SHARD, [['aDist',1],['aBorn',1]]);
+const sculpt = new THREE.Group(); sculpt.add(segs, joints, shards); scene.add(sculpt);
+const mirror = new THREE.Group(); mirror.scale.y = -1; scene.add(mirror);
+const mSegs = mirrorOf(segs, mirSeg), mJoints = mirrorOf(joints, mirJoint), mShards = mirrorOf(shards, mirShard);
+mirror.add(mSegs, mJoints, mShards);
+
+/* seed pearl, half sunk in the floor */
+const seedMat = new THREE.MeshPhysicalMaterial({color:0x14101c, emissive:0x9d6bff, emissiveIntensity:1.2, roughness:.15, clearcoat:1});
+const seed = new THREE.Mesh(new THREE.SphereGeometry(.13, 40, 24), seedMat); scene.add(seed);
+const seedM = new THREE.Mesh(seed.geometry, seedMat); mirror.add(seedM);
+
+/* mirror floor with ripples from every syllable */
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80, 1, 1), new THREE.ShaderMaterial({
+  uniforms:{...UNI, uBg:{value:BG}}, transparent:true, depthWrite:false,
+  vertexShader:`varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`uniform float uTime;uniform float uSpeed;uniform vec2 uBeats[${NB}];uniform vec3 uPulseCol;uniform float uLevel;uniform vec3 uBg;varying vec3 vW;
+  void main(){float r=length(vW.xz);float rp=0.;
+    for(int k=0;k<${NB};k++){float dt=uTime-uBeats[k].x;float f=dt*uSpeed*.7-r;rp+=uBeats[k].y*exp(-f*f*40.)*step(0.,dt)*exp(-dt*.7);}
+    rp*=exp(-r*.35);
+    float far=smoothstep(.5,8.,r);float a=mix(.6,1.,far);
+    vec3 c=mix(uBg*.9,uBg,far)+uPulseCol*(rp*.14+exp(-r*r*.5)*(.035+uLevel*.06));
+    gl_FragColor=vec4(c,a);}`
+}));
+floor.rotation.x = -Math.PI/2; floor.renderOrder = 2; scene.add(floor);
+
+/* rising plankton (moves entirely on the GPU) */
 {
-  const P = dust.geometry.attributes.position.array, C = dust.geometry.attributes.aColor.array,
-        S = dust.geometry.attributes.aSize.array, A = dust.geometry.attributes.aAlpha.array;
-  for(let i=0;i<DUST;i++){
-    const r = rnd(3.5, 14), th = rnd(0, Math.PI*2), y = rnd(-5, 7);
-    P[i*3]=Math.cos(th)*r; P[i*3+1]=y; P[i*3+2]=Math.sin(th)*r;
-    paletteAt(rnd(0,.6), _c).lerp(WHISPER, .5);
-    C[i*3]=_c.r; C[i*3+1]=_c.g; C[i*3+2]=_c.b; S[i]=rnd(.015,.06); A[i]=rnd(.15,.55);
-  }
+  const N = small ? 700 : 1100, P = new Float32Array(N*3), S = new Float32Array(N);
+  for(let i=0;i<N;i++){ const r = Math.sqrt(Math.random())*9, th = Math.random()*6.283; P[i*3] = Math.cos(th)*r; P[i*3+1] = Math.random()*7; P[i*3+2] = Math.sin(th)*r; S[i] = Math.random(); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aS', new THREE.BufferAttribute(S, 1));
+  const pl = new THREE.Points(g, new THREE.ShaderMaterial({
+    uniforms:{uTime:UNI.uTime, uLevel:UNI.uLevel, uPR:{value:pr}, uPulseCol:UNI.uPulseCol}, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader:`attribute float aS;uniform float uTime;uniform float uLevel;uniform float uPR;varying float vA;varying float vS;
+    void main(){vec3 p=position;p.y=mod(p.y+uTime*(.05+aS*.08),7.);p.x+=sin(uTime*.3+aS*40.)*.18;p.z+=cos(uTime*.27+aS*31.)*.18;
+      vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
+      vA=(.25+.75*pow(.5+.5*sin(uTime*(.8+aS*2.)+aS*90.),3.))*smoothstep(0.,.6,p.y)*smoothstep(7.,5.5,p.y)*(.55+uLevel*.6);vS=aS;
+      gl_PointSize=uPR*(1.2+aS*2.)*(7./-mv.z);}`,
+    fragmentShader:`uniform vec3 uPulseCol;varying float vA;varying float vS;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,0.,d);if(a<.02)discard;
+      vec3 c=mix(vec3(.75,.85,1.),uPulseCol,.35+vS*.3);gl_FragColor=vec4(c*a*a*vA,1.);}`
+  }));
+  pl.frustumCulled = false; scene.add(pl);
+  window.__plankton = pl;
 }
-const SPORES = 1400;
-const spores = pointCloud(SPORES); sculpt.add(spores);
+
+/* sparks thrown off the growing tips */
+const SPORES = 1200;
+const spores = new THREE.Points(new THREE.BufferGeometry(), new THREE.ShaderMaterial({
+  uniforms:{uPR:{value:pr}}, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+  vertexShader:`attribute vec3 aColor;attribute float aSize;attribute float aAlpha;varying vec3 vC;varying float vA;uniform float uPR;
+  void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=aSize*uPR*(380./-mv.z);vC=aColor;vA=aAlpha;}`,
+  fragmentShader:`varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,0.,d);a*=a;if(a<.01)discard;gl_FragColor=vec4(vC*a*vA,1.);}`
+}));
+for(const [n, s] of [['position',3],['aColor',3],['aSize',1],['aAlpha',1]]) spores.geometry.setAttribute(n, new THREE.BufferAttribute(new Float32Array(SPORES*s), s).setUsage(THREE.DynamicDrawUsage));
+spores.frustumCulled = false; scene.add(spores);
 const spV = new Float32Array(SPORES*3), spLife = new Float32Array(SPORES), spMax = new Float32Array(SPORES);
 let spHead = 0;
-function emitSpore(p, dir, col, energy){
-  const i = spHead; spHead = (spHead+1) % SPORES;
-  const P = spores.geometry.attributes.position.array, C = spores.geometry.attributes.aColor.array, S = spores.geometry.attributes.aSize.array;
-  P[i*3]=p.x; P[i*3+1]=p.y; P[i*3+2]=p.z;
-  const s = rnd(.15,.6)*(.4+energy);
-  spV[i*3]=dir.x*s+rnd(-.2,.2); spV[i*3+1]=dir.y*s+rnd(-.1,.3); spV[i*3+2]=dir.z*s+rnd(-.2,.2);
-  C[i*3]=col.r*1.4; C[i*3+1]=col.g*1.4; C[i*3+2]=col.b*1.4;
-  S[i] = rnd(.03,.09)*(.6+energy);
-  spLife[i] = spMax[i] = rnd(1.2, 3.2);
-  spores.geometry.attributes.aSize.needsUpdate = true;
+function emitSpore(p, dir, col, e){
+  const i = spHead; spHead = (spHead+1) % SPORES; const a = spores.geometry.attributes;
+  a.position.array.set([p.x, p.y, p.z], i*3);
+  const s = rnd(.15,.55)*(.4+e);
+  spV[i*3] = dir.x*s+rnd(-.2,.2); spV[i*3+1] = dir.y*s+rnd(0,.25); spV[i*3+2] = dir.z*s+rnd(-.2,.2);
+  a.aColor.array.set([col.r*1.6, col.g*1.6, col.b*1.6], i*3); a.aSize.array[i] = rnd(.02,.06)*(.6+e);
+  spLife[i] = spMax[i] = rnd(1.2, 3); a.aSize.needsUpdate = a.aColor.needsUpdate = true;
 }
 function updateSpores(dt){
-  const P = spores.geometry.attributes.position.array, A = spores.geometry.attributes.aAlpha.array;
+  const a = spores.geometry.attributes, P = a.position.array, A = a.aAlpha.array;
   for(let i=0;i<SPORES;i++){
-    if(spLife[i] <= 0){ if(A[i]){A[i]=0;} continue; }
-    spLife[i] -= dt;
-    const k = 1 - dt*.8;
-    spV[i*3]*=k; spV[i*3+1]=spV[i*3+1]*k+dt*.05; spV[i*3+2]*=k;
-    P[i*3]+=spV[i*3]*dt; P[i*3+1]+=spV[i*3+1]*dt; P[i*3+2]+=spV[i*3+2]*dt;
-    const t = spLife[i]/spMax[i];
-    A[i] = Math.max(0, Math.sin(t*Math.PI)) * .9;
+    if(spLife[i] <= 0){ A[i] = 0; continue; }
+    spLife[i] -= dt; const k = 1 - dt*.8;
+    spV[i*3] *= k; spV[i*3+1] = spV[i*3+1]*k + dt*.06; spV[i*3+2] *= k;
+    P[i*3] += spV[i*3]*dt; P[i*3+1] += spV[i*3+1]*dt; P[i*3+2] += spV[i*3+2]*dt;
+    A[i] = Math.max(0, Math.sin(spLife[i]/spMax[i]*Math.PI))*.85;
   }
-  spores.geometry.attributes.position.needsUpdate = true;
-  spores.geometry.attributes.aColor.needsUpdate = true;
-  spores.geometry.attributes.aAlpha.needsUpdate = true;
+  a.position.needsUpdate = a.aAlpha.needsUpdate = true;
 }
 
-/* ---------- instance writes ---------- */
+/* ================= instance writes ================= */
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _d = new THREE.Vector3();
-const UP = new THREE.Vector3(0,1,0);
-function touch(mesh, i){ const u = mesh.userData; if(i<u.lo)u.lo=i; if(i>u.hi)u.hi=i; }
-function flush(mesh){
-  const u = mesh.userData; if(u.hi < 0) return;
-  const n = u.hi - u.lo + 1;
-  mesh.instanceMatrix.clearUpdateRanges(); mesh.instanceMatrix.addUpdateRange(u.lo*16, n*16); mesh.instanceMatrix.needsUpdate = true;
-  mesh.instanceColor.clearUpdateRanges(); mesh.instanceColor.addUpdateRange(u.lo*3, n*3); mesh.instanceColor.needsUpdate = true;
+const UP = new THREE.Vector3(0, 1, 0);
+const at = (m, k) => m.geometry.attributes[k].array;
+function touch(m, i){ const u = m.userData; if(i < u.lo) u.lo = i; if(i > u.hi) u.hi = i; }
+function flush(m){
+  const u = m.userData; if(u.hi < 0) return; const n = u.hi - u.lo + 1;
+  for(const [a, s] of [[m.instanceMatrix,16],[m.instanceColor,3], ...u.extra]){ a.clearUpdateRanges(); a.addUpdateRange(u.lo*s, n*s); a.needsUpdate = true; }
   u.lo = Infinity; u.hi = -1;
 }
-const fresh = []; // {mesh,i,r,g,b,age}
-function setCol(mesh, i, c, k){ const a = mesh.instanceColor.array; a[i*3]=c.r*k; a[i*3+1]=c.g*k; a[i*3+2]=c.b*k; }
-function addSeg(a, b, r, col){
+const born = () => FAST ? -10 : clock.elapsedTime;
+function setCol(m, i, c){ m.instanceColor.array.set([c.r, c.g, c.b], i*3); }
+function addSeg(a, b, r0, r1, col, dist){
   if(segs.count >= MAX_SEG) return false;
   const i = segs.count++;
-  _d.subVectors(b, a); const len = _d.length(); _d.divideScalar(len||1);
-  _q.setFromUnitVectors(UP, _d); _p.addVectors(a, b).multiplyScalar(.5); _s.set(r, len*1.18, r);
-  segs.setMatrixAt(i, _m.compose(_p, _q, _s));
-  setCol(segs, i, col, FAST ? 1 : 1.9); touch(segs, i);
-  if(!FAST) fresh.push({mesh:segs, i, r:col.r, g:col.g, b:col.b, age:0});
-  return true;
+  _d.subVectors(b, a); const len = _d.length(); _d.divideScalar(len || 1);
+  _q.setFromUnitVectors(UP, _d); _p.addVectors(a, b).multiplyScalar(.5); _s.set(r0, len*1.1, r0);
+  segs.setMatrixAt(i, _m.compose(_p, _q, _s)); setCol(segs, i, col);
+  at(segs,'aTaper')[i] = r1/r0; at(segs,'aDist')[i] = dist; at(segs,'aBorn')[i] = born();
+  touch(segs, i); return true;
 }
-function addJoint(p, r, col, glow=2){
+function addJoint(p, r, col, dist, kind){
   if(joints.count >= MAX_JOINT) return;
   const i = joints.count++;
   _q.identity(); _s.setScalar(r);
-  joints.setMatrixAt(i, _m.compose(p, _q, _s));
-  setCol(joints, i, col, FAST ? 1 : glow); touch(joints, i);
-  if(!FAST) fresh.push({mesh:joints, i, r:col.r, g:col.g, b:col.b, age:0});
+  joints.setMatrixAt(i, _m.compose(p, _q, _s)); setCol(joints, i, col);
+  at(joints,'aDist')[i] = dist; at(joints,'aBorn')[i] = born(); at(joints,'aKind')[i] = kind;
+  touch(joints, i);
 }
-function addShard(p, dir, len, w, col){
+function addShard(p, dir, len, w, col, dist){
   if(shards.count >= MAX_SHARD) return;
   const i = shards.count++;
   _q.setFromUnitVectors(UP, dir); _s.set(w, len, w);
-  shards.setMatrixAt(i, _m.compose(p, _q, _s));
-  setCol(shards, i, col, FAST ? 1 : 1.4); touch(shards, i);
-  if(!FAST) fresh.push({mesh:shards, i, r:col.r, g:col.g, b:col.b, age:0});
-}
-function updateFresh(dt){
-  for(let k=fresh.length-1;k>=0;k--){
-    const f = fresh[k]; f.age += dt;
-    const glow = f.age > 2.6 ? 1 : 1 + .7*Math.exp(-f.age*1.6);
-    const a = f.mesh.instanceColor.array, i = f.i;
-    a[i*3]=f.r*glow; a[i*3+1]=f.g*glow; a[i*3+2]=f.b*glow; touch(f.mesh, i);
-    if(f.age > 2.6){ fresh[k] = fresh[fresh.length-1]; fresh.pop(); }
-  }
+  shards.setMatrixAt(i, _m.compose(p, _q, _s)); setCol(shards, i, col);
+  at(shards,'aDist')[i] = dist; at(shards,'aBorn')[i] = born();
+  touch(shards, i);
 }
 
-/* ---------- growth ---------- */
-const R_MAX = 3.1, MAX_TIPS = 30, SEG_LEN = .055;
-let tips = [], nodes = [], layer = 0, maxR = .3, totalSegs = 0, voiceTime = 0;
-const bmin = new THREE.Vector3(-.3,-.3,-.3), bmax = new THREE.Vector3(.3,.3,.3), center = new THREE.Vector3(0,.2,0);
+/* ================= palette ================= */
+const STOPS = ['#3b3dff','#6d4bff','#b14dff','#ff4fb8','#ff5f7a','#ff8a4d','#ffc76b'].map(c => new THREE.Color(c));
+const WHISPER = new THREE.Color('#9ff0ff');
+const _c = new THREE.Color();
+function paletteAt(t, out){ t = clamp(t)*(STOPS.length-1); const i = Math.min(STOPS.length-2, Math.floor(t)); return out.copy(STOPS[i]).lerp(STOPS[i+1], t-i); }
+const colNow = new THREE.Color('#9d6bff');
+let layer = 0;
+function currentColor(out){
+  paletteAt(clamp(feat.pitchT + (layer % 5)*.03 - .05), out);
+  if(feat.level < .25) out.lerp(WHISPER, (.25 - feat.level)/.25*.6);
+  return out;
+}
+
+/* ================= growth (deterministic, seeded) ================= */
+const R_MAX = 3.2, H_MAX = 4.6, MAX_TIPS = 40, SEG_LEN = .05;
+let tips = [], nodes = [], totalSegs = 0, voiceTime = 0, speaking = false, silentT = 0, full = false;
+const bmin = new THREE.Vector3(-.5, 0, -.5), bmax = new THREE.Vector3(.5, 1, .5), center = new THREE.Vector3(0, .5, 0);
 const _r = new THREE.Vector3(), _o = new THREE.Vector3();
 function randUnit(v){ const u = srnd(-1,1), th = srnd(0, Math.PI*2), s = Math.sqrt(1-u*u); return v.set(s*Math.cos(th), u, s*Math.sin(th)); }
-function newTip(pos, dir, taper){ return {pos:pos.clone(), dir:dir.clone().normalize(), taper, life:srnd(1.6, 4.2), step:0, travel:0}; }
+const newTip = (pos, dir, taper, dist) => ({pos:pos.clone(), dir:dir.clone().normalize(), taper, life:srnd(2.4, 5), step:0, travel:0, r:0, dist, since:0, splitAt:srnd(.3, .75)});
 function seedTips(n){
   for(let k=0;k<n && tips.length<MAX_TIPS;k++){
     if(nodes.length < 8){
-      randUnit(_r); _r.y = Math.abs(_r.y)*.8 + .2; _r.normalize();
-      tips.push(newTip(_r.clone().multiplyScalar(.17), _r, 1));
+      randUnit(_r); _r.y = Math.abs(_r.y)*.5 + .6; _r.normalize();
+      tips.push(newTip(_p.set(_r.x*.1, .06, _r.z*.1), _r, 1, 0));
     } else {
       let best = null, bd = -1;
-      for(let j=0;j<7;j++){ const nd = nodes[(sr()*nodes.length)|0]; const d = nd.lengthSq() + sr()*.6; if(d>bd){bd=d;best=nd;} }
-      randUnit(_r).multiplyScalar(.7).add(_o.copy(best).normalize()).normalize();
-      tips.push(newTip(best, _r, srnd(.7, 1)));
+      for(let j=0;j<7;j++){ const nd = nodes[(sr()*nodes.length)|0]; const d = nd.p.y*.8 + Math.hypot(nd.p.x, nd.p.z)*.6 + sr()*.6; if(d > bd){ bd = d; best = nd; } }
+      randUnit(_r).multiplyScalar(.7).add(_o.set(best.p.x, best.p.y*.4 + .4, best.p.z).normalize()).normalize();
+      tips.push(newTip(best.p, _r, srnd(.65, .95), best.dist));
     }
   }
 }
-let speaking = false, silentT = 0, phraseSegs = 0, full = false;
-const colNow = new THREE.Color('#9d6bff');
-function currentColor(out){
-  paletteAt(clamp(feat.pitchT + (layer%5)*.035 - .05), out);
-  if(feat.level < .25) out.lerp(WHISPER, (.25-feat.level)/.25*.65);
-  return out;
-}
-function startPhrase(){ layer++; phraseSegs = 0; tips.length = 0; seedTips(3 + ((sr()*3)|0)); }
+function startPhrase(){ layer++; tips.length = 0; seedTips(3 + ((sr()*3)|0)); }
 function endPhrase(){
-  for(const t of tips){ currentColor(_c); addJoint(t.pos, .02 + t.taper*.03, _c); }
+  for(const t of tips){ currentColor(_c); addJoint(t.pos, Math.max(.028, t.r*3.2), _c, t.dist, 1); }
   tips.length = 0;
 }
 function grow(dt){
@@ -303,129 +324,148 @@ function grow(dt){
   voiceTime += dt;
   if(tips.length === 0) seedTips(2);
   const col = currentColor(colNow);
-  const speed = .22 + L*1.9;
-  const radius = .005 + L*L*.042 + L*.01;
+  const speed = .24 + L*1.9, radius = .007 + L*L*.045 + L*.014;
   for(let k=tips.length-1;k>=0;k--){
     const t = tips[k];
     t.travel += speed*dt;
     while(t.travel >= SEG_LEN){
       t.travel -= SEG_LEN;
-      randUnit(_r).multiplyScalar(.18 + feat.bright*.35);
-      _o.copy(t.pos).normalize().multiplyScalar(.06);
-      t.dir.add(_r).add(_o);
-      t.dir.y += .045;
-      t.dir.x += -t.pos.z*feat.pitchT*.05; t.dir.z += t.pos.x*feat.pitchT*.05;
-      const len = t.pos.length();
-      if(len > R_MAX*.8) t.dir.addScaledVector(t.pos, -(len-R_MAX*.8)/len*1.2);
-      if(t.pos.y < -1.2) t.dir.y += .3;
+      randUnit(_r).multiplyScalar(.07 + feat.bright*.12);
+      _o.set(t.pos.x, 0, t.pos.z); const hr = _o.length(); if(hr > 1e-4) _o.multiplyScalar(.05/hr);
+      t.dir.add(_r).add(_o); t.dir.y += .05;
+      t.dir.x += -t.pos.z*feat.pitchT*.016; t.dir.z += t.pos.x*feat.pitchT*.016;
+      if(hr > R_MAX*.8){ t.dir.x -= t.pos.x/hr*(hr - R_MAX*.8)*1.2; t.dir.z -= t.pos.z/hr*(hr - R_MAX*.8)*1.2; }
+      if(t.pos.y > H_MAX*.85) t.dir.y -= (t.pos.y - H_MAX*.85)*1.5;
+      if(t.pos.y < .14) t.dir.y += .4;
       t.dir.normalize();
-      const np = _p.copy(t.pos).addScaledVector(t.dir, SEG_LEN).clone();
-      const r = radius * t.taper;
-      if(!addSeg(t.pos, np, Math.max(.004, r), col)){ full = true; if(!FAST) onFull(); return; }
-      totalSegs++; phraseSegs++;
+      const np = t.pos.clone().addScaledVector(t.dir, SEG_LEN);
+      const target = Math.max(.0045, radius*t.taper*(1 + 1.8*Math.exp(-t.dist*.8))), r0 = t.r || target, r1 = lerp(r0, target, .3);
+      if(!addSeg(t.pos, np, r0, r1, col, t.dist)){ full = true; if(!FAST) app.toast('Socha je hotová. Ulož ju do zbierky alebo začni novú.'); return; }
+      t.r = r1; t.dist += SEG_LEN; totalSegs++;
       t.pos.copy(np); t.step++; t.life -= SEG_LEN; t.taper *= .994;
-      if(t.step % 3 === 0 && nodes.length < 30000) nodes.push(np);
-      bmin.min(np); bmax.max(np); center.addVectors(bmin,bmax).multiplyScalar(.5);
-      maxR = Math.max(.3, bmax.distanceTo(bmin)*.5);
-      const bp = .025 + feat.flux*1.5 + feat.bright*.03;
-      if(sr() < bp && tips.length < MAX_TIPS){
-        const ang = .45 + feat.pitchT*.75;
+      if(t.step % 3 === 0 && nodes.length < 30000) nodes.push({p:np, dist:t.dist});
+      bmin.min(np); bmax.max(np);
+      // coral forking: after a short run each limb splits into two, thinner children
+      t.since += SEG_LEN;
+      if(t.since >= t.splitAt && tips.length < MAX_TIPS && t.taper > .38){
+        t.since = 0; t.splitAt = srnd(.28, .7) * (1.25 - L*.5);
         _o.crossVectors(t.dir, randUnit(_r)).normalize();
-        const nd = t.dir.clone().applyAxisAngle(_o, ang);
-        tips.push(newTip(np, nd, t.taper*.82));
-        addJoint(np, Math.max(.006, r*1.25), col);
+        const ang = .32 + feat.pitchT*.35 + srnd(0, .12);
+        const nt = newTip(np, t.dir.clone().applyAxisAngle(_o, -ang), t.taper*.8, t.dist);
+        t.dir.applyAxisAngle(_o, ang*.8); t.taper *= .8; t.r *= .88; nt.r = t.r;
+        nt.life = Math.min(nt.life, t.life + .4); tips.push(nt);
+        addJoint(np, Math.max(.005, r1*1.08), col, t.dist, 0);
       }
-      if(L > .7 && sr() < (L-.7)*.55){
-        randUnit(_r).multiplyScalar(.9).add(t.dir).normalize();
-        addShard(np, _r.clone(), (.12 + L*.42)*srnd(.5,1.1), .016 + L*.03, col);
+      if(L > .7 && sr() < (L-.7)*.5){
+        const cnt = 2 + ((sr()*3)|0);
+        for(let c=0;c<cnt;c++){ randUnit(_r).multiplyScalar(.8).add(t.dir).normalize(); addShard(np, _r.clone(), (.1 + L*.38)*srnd(.45, 1.1), .014 + L*.026, col, t.dist); }
       }
-      if(!FAST && Math.random() < L*.35) emitSpore(np, t.dir, col, L);
-      if(t.life <= 0 || t.taper < .3){ addJoint(np, Math.max(.012, r*2), col); tips.splice(k,1); break; }
+      if(!FAST && Math.random() < L*.3) emitSpore(np, t.dir, col, L);
+      if(t.life <= 0 || t.taper < .3){ addJoint(np, Math.max(.026, r1*3.2), col, t.dist, 1); tips.splice(k, 1); break; }
     }
   }
 }
-function onFull(){ app.toast('Socha je hotová. Ulož ju alebo začni novú.'); }
-function resetSculpture(seed){
-  sr = seeded(seed); colNow.set('#9d6bff');
-  segs.count = joints.count = shards.count = 0; fresh.length = 0; tips.length = 0; nodes.length = 0;
-  layer = 0; maxR = .3; totalSegs = 0; voiceTime = 0; full = false; speaking = false;
-  bmin.setScalar(-.3); bmax.setScalar(.3); center.set(0,.2,0);
-  spLife.fill(0); spores.geometry.attributes.aAlpha.array.fill(0);
+function resetSculpture(s){
+  sr = seeded(s); colNow.set('#9d6bff');
+  for(const m of [segs, joints, shards]){ m.count = 0; m.userData.lo = Infinity; m.userData.hi = -1; }
+  tips.length = 0; nodes.length = 0; layer = 0; totalSegs = 0; voiceTime = 0; full = false; speaking = false; silentT = 0;
+  bmin.set(-.5, 0, -.5); bmax.set(.5, 1, .5);
+  spLife.fill(0);
 }
 
-/* ---------- stats ---------- */
+/* ================= stats ================= */
 let lastStats = '';
+const layerWord = n => n === 1 ? 'vrstva' : (n >= 2 && n <= 4 ? 'vrstvy' : 'vrstiev');
 function updateStats(){
-  const vr = layer === 1 ? 'vrstva' : (layer >= 2 && layer <= 4 ? 'vrstvy' : 'vrstiev');
-  const sec = Math.floor(voiceTime), sub = `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} hlasu`;
-  const k = layer + vr + sub;
-  if(k !== lastStats){ $('num').textContent = layer; $('unit').textContent = vr; $('sub').textContent = sub; lastStats = k; }
+  const sec = Math.floor(voiceTime), sub = `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} hlasu`, k = layer + sub;
+  if(k !== lastStats){ $('num').textContent = layer; $('unit').textContent = layerWord(layer); $('sub').textContent = sub; lastStats = k; }
 }
 
-/* ---------- resize & adaptive quality ---------- */
+/* ================= resize & quality ================= */
 function resize(){
   const w = innerWidth, h = innerHeight;
   camera.aspect = w/h; camera.updateProjectionMatrix();
   renderer.setSize(w, h, false); composer.setSize(w, h);
-  bloom.resolution.set(w/2, h/2);
+  bloom.resolution.set(w/2, h/2); finish.uniforms.uRes.value.set(w*pr, h*pr);
 }
 addEventListener('resize', resize);
-let fpsAcc = 0, fpsN = 0, fpsChecked = false, fps = 60;
-function setPR(v){ pr = v; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); pMat.uniforms.uPR.value = pr; resize(); }
+let fpsAcc = 0, fpsN = 0, fpsChecked = 0, fps = 60;
+const HQ = new URLSearchParams(location.search).has('hq');
+function degrade(){
+  if(HQ) return false;
+  if(mirror.visible){ mirror.visible = false; return true; }
+  if(pr > 1.1){ pr = Math.max(1, pr*.7); renderer.setPixelRatio(pr); composer.setPixelRatio(pr); resize(); return true; }
+  return false;
+}
 
-/* ---------- loop ---------- */
-const clock = new THREE.Clock();
-let hintGone = false;
+/* ================= loop ================= */
+let prevRaw = 0, lastPulse = 0, hintGone = false, turntable = false, lvl = 0;
+const _sph = new THREE.Spherical();
 function frame(){
-  const dt = Math.min(clock.getDelta(), 1/20);
+  const dt = Math.min(clock.getDelta(), 1/20), now = clock.elapsedTime;
+  UNI.uTime.value = now; finish.uniforms.uTime.value = now;
   app.tick(dt);
   if(feat.voiced) currentColor(colNow);
-  updateFresh(dt); updateSpores(dt);
+  // every syllable sends a pulse of light from the root through the whole sculpture
+  if(!app.restoring && segs.count){
+    if(feat.raw - prevRaw > .16 && feat.raw > .12 && now - lastPulse > .2){ pulse(.45 + feat.level*.9); lastPulse = now; }
+    else if(now - lastPulse > 4.5){ pulse(.2); lastPulse = now; }
+  }
+  prevRaw = lerp(prevRaw, feat.raw, .35);
+  lvl = lerp(lvl, feat.level, 1 - Math.exp(-dt/.12));
+  UNI.uLevel.value = lvl;
+  UNI.uPulseCol.value.lerp(colNow, 1 - Math.exp(-dt/.25));
+  updateSpores(dt);
   flush(segs); flush(joints); flush(shards);
-
-  const L = feat.level, t = clock.elapsedTime;
-  heart.scale.setScalar(.8 + L*.35 + Math.sin(t*2)*.04);
-  heart.material.emissive.copy(colNow); heart.material.emissiveIntensity = .7 + L*1.1;
-  heartLight.color.copy(colNow); heartLight.intensity = 2 + L*5;
-  bloom.strength = .5 + L*.2;
-  dust.rotation.y += dt*.02;
+  mSegs.count = segs.count; mJoints.count = joints.count; mShards.count = shards.count;
+  seed.scale.setScalar(1 + lvl*.45 + Math.sin(now*1.6)*.04);
+  seedMat.emissive.copy(colNow); seedMat.emissiveIntensity = .9 + lvl*2;
+  seedLight.color.copy(colNow); seedLight.intensity = 1.5 + lvl*5;
+  bloom.strength = .62 + lvl*.25;
   if(!hintGone && layer >= 2){ hintGone = true; $('hint').style.opacity = 0; }
 
+  // camera: slow hero orbit, framing the whole sculpture with its reflection
   const idle = performance.now() - userTouchedAt > 5000;
-  controls.autoRotateSpeed = speaking ? .35 : .7;
+  center.set((bmin.x + bmax.x)/2, Math.max(.55, (bmin.y + bmax.y)/2*.92), (bmin.z + bmax.z)/2);
+  if(turntable){
+    controls.autoRotate = false;
+    _sph.setFromVector3(_d.subVectors(camera.position, controls.target));
+    _sph.theta += dt*Math.PI*2/10; camera.position.copy(controls.target).add(_d.setFromSpherical(_sph));
+  } else { controls.autoRotate = idle; controls.autoRotateSpeed = speaking ? .3 : .6; }
   if(idle){
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-    const hw = Math.max(bmax.x-bmin.x, bmax.z-bmin.z)/2, hh = (bmax.y-bmin.y)/2;
-    const want = Math.max(4.2, Math.max(hw/(tanV*camera.aspect), hh/tanV)*1.12 + hw*.6);
-    _o.subVectors(camera.position, controls.target);
-    _o.setLength(lerp(_o.length(), want, 1-Math.exp(-dt/1.4)));
-    camera.position.copy(controls.target).add(_o);
-    controls.target.lerp(_p.copy(center), 1-Math.exp(-dt/2));
+    const hw = Math.max(bmax.x - bmin.x, bmax.z - bmin.z)/2, hh = (bmax.y - bmin.y)/2 + .3;
+    const want = Math.max(3.6, Math.max(hw/(tanV*camera.aspect), hh/tanV)*1.15 + hw*.5);
+    _sph.setFromVector3(_d.subVectors(camera.position, controls.target));
+    _sph.radius = lerp(_sph.radius, want, 1 - Math.exp(-dt/1.4));
+    _sph.phi = lerp(_sph.phi, 1.22 + Math.sin(now*.07)*.08, 1 - Math.exp(-dt/3));
+    camera.position.copy(controls.target).add(_d.setFromSpherical(_sph));
+    controls.target.lerp(center, 1 - Math.exp(-dt/2));
   }
   controls.update();
   composer.render();
   app.draw('#' + colNow.getHexString());
   updateStats();
-
-  if(!fpsChecked){
-    fpsAcc += dt; fpsN++;
-    if(fpsAcc > 3){ fps = fpsN/fpsAcc; fpsChecked = true; if(fps < 40 && pr > 1.1) setPR(Math.max(1, pr*.7)); }
-  }
+  if(fpsChecked < 2){ fpsAcc += dt; fpsN++; if(fpsAcc > 3){ fps = fpsN/fpsAcc; fpsChecked++; fpsAcc = 0; fpsN = 0; if(fps < 40) degrade(); } }
   requestAnimationFrame(frame);
 }
+
 app = createApp({
-  id:'socha', title:'Hlasová socha', fileBase:'hlasova-socha', noun:'soche', resetMsg:'Nová socha', deterministic:true,
+  id:'socha2', title:'Hlasová socha', fileBase:'hlasova-socha', noun:'soche', resetMsg:'Nová socha', deterministic:true, gallery:true,
   canvas, renderNow: () => composer.render(),
-  reset: seed => resetSculpture(seed),
+  reset: s => resetSculpture(s),
   step: (f, ctx) => { FAST = !!ctx.fast; grow(STEP); FAST = false; },
   restored: () => { flush(segs); flush(joints); flush(shards); },
   isEmpty: () => segs.count === 0,
-  caption: () => `${layer} ${layer===1?'vrstva':(layer>=2&&layer<=4?'vrstvy':'vrstiev')}`,
+  caption: () => `${layer} ${layerWord(layer)}`,
+  videoStart: () => { turntable = true; userTouchedAt = -1e9; },
+  videoEnd: () => { turntable = false; },
 });
 feat = app.feat;
 resize();
 requestAnimationFrame(frame);
-window.__socha = { app: () => app, fingerprint: () => { let h = 0; const m = segs.instanceMatrix.array; for(let i=0;i<segs.count*16;i+=7) h = (h*31 + Math.round(m[i]*1e4))|0; return [segs.count, joints.count, shards.count, layer, h]; }, stats: () => ({segs:segs.count, joints:joints.count, shards:shards.count, layer, tips:tips.length, level:feat.level, pitchT:feat.pitchT, voiced:feat.voiced, speaking, fps, pr, ...app.debug()}) };
+window.__socha = { app: () => app, fingerprint: () => { let h = 0; const m = segs.instanceMatrix.array; for(let i=0;i<segs.count*16;i+=7) h = (h*31 + Math.round(m[i]*1e4))|0; return [segs.count, joints.count, shards.count, layer, h]; },
+  stats: () => ({segs:segs.count, joints:joints.count, shards:shards.count, layer, tips:tips.length, level:feat.level, voiced:feat.voiced, speaking, fps, pr, mirror:mirror.visible, ...app.debug()}) };
 </script>
 </body>
 </html>
