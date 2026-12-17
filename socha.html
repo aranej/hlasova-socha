@@ -3,95 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#06071a">
+<meta name="theme-color" content="#0a0a0b">
 <title>Hlasová socha · Rezonancia</title>
 <meta name="description" content="Hovor a z tvojho hlasu rastie svetelný koral. Hlasitosť tvaruje hrúbku, výška tónu farbu, krik ostré kryštály. Každá veta je nová vrstva.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2306071a'/%3E%3Cpath d='M32 54V30M32 38l-10-12M32 34l11-14M22 26l-6-6M43 20l3-8' stroke='%23ff4fa3' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='32' cy='30' r='5' fill='%23ffc457'/%3E%3C/svg%3E">
-<style>
-:root{--bg:#06071a;--ink:#f3f1ff;--dim:#a9a6cc;--glass:rgba(20,18,48,.55);--line:rgba(255,255,255,.12);--hot:#ff4fa3;--amber:#ffc457;--hue:#9d6bff}
-*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overscroll-behavior:none}
-canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-button:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.top{z-index:7;position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) max(18px,env(safe-area-inset-right,0px)) 0 max(18px,env(safe-area-inset-left,0px));pointer-events:none}
-.mark{font:800 17px/1 Syne,sans-serif;letter-spacing:-.01em;display:flex;align-items:center;gap:9px;pointer-events:auto}
-.back{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--ink);margin-right:3px}
-.back svg{width:20px;height:20px}
-.mark i{width:9px;height:9px;border-radius:50%;background:var(--hue);box-shadow:0 0 14px var(--hue);transition:background .3s,box-shadow .3s}
-.stats{font-size:13px;color:var(--dim);text-align:right;line-height:1.35}
-.stats b{color:var(--ink);font-weight:700}
-.hint{opacity:0;position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);text-align:center;color:var(--dim);font-size:15px;padding:0 24px;transition:opacity .8s;pointer-events:none}
-.dock{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);display:flex;align-items:center;gap:22px}
-.side{width:52px;height:52px;border-radius:50%;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:grid;place-items:center;transition:transform .15s,background .2s}
-.side:active{transform:scale(.92)}
-.side svg{width:22px;height:22px}
-.side.armed{background:rgba(255,79,163,.35);border-color:var(--hot)}
-.orb{position:relative;width:92px;height:92px;border-radius:50%;display:grid;place-items:center}
-.orb canvas{position:absolute;inset:-14px;width:120px;height:120px;pointer-events:none}
-.orb span{position:relative;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),transparent 60%),var(--hue);display:grid;place-items:center;box-shadow:0 0 30px -4px var(--hue);transition:background .3s,box-shadow .3s,transform .15s}
-.orb:active span{transform:scale(.93)}
-.orb svg{width:26px;height:26px}
-.orb.off span{background:#2a2850;box-shadow:none}
-.label{position:absolute;top:100%;margin-top:6px;font-size:12px;color:var(--dim);white-space:nowrap}
-.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:24px max(24px,env(safe-area-inset-left,0px));background:radial-gradient(ellipse at 50% 40%,rgba(30,18,70,.55),rgba(6,7,26,.92) 70%);transition:opacity .7s;z-index:5}
-.overlay.gone{opacity:0;pointer-events:none}
-.card{max-width:460px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px}
-.card h1{font:800 clamp(40px,11vw,64px)/.98 Syne,sans-serif;letter-spacing:-.03em;background:linear-gradient(100deg,#b9a2ff 0%,#ff4fa3 50%,#ffc457 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.card p{color:var(--dim);font-size:17px;max-width:36ch}
-.legend{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;text-align:left;font-size:14px;color:var(--dim);margin:2px 0 6px}
-.legend b{color:var(--ink);font-weight:600}
-.cta{min-height:56px;padding:0 34px;border-radius:999px;background:linear-gradient(100deg,#7b5cff,#ff4fa3);font-weight:700;font-size:17px;box-shadow:0 12px 40px -10px #ff4fa3}
-.cta:active{transform:scale(.97)}
-.ghost{min-height:44px;padding:0 18px;color:var(--dim);font-weight:600;text-decoration:underline;text-underline-offset:4px}
-.fine{font-size:12.5px;color:#7d7aa6}
-.err{color:#ffb3cf;font-size:15px;background:rgba(255,79,163,.1);border:1px solid rgba(255,79,163,.35);border-radius:14px;padding:12px 16px;text-align:left}
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translate(-50%,-10px);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap;z-index:6}
-.toast.on{opacity:1;transform:translate(-50%,0)}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="rez.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0b'/%3E%3Cpath d='M32 52V30M32 38l-9-11M32 33l10-13M23 27l-6-6M42 20l3-8' stroke='%23c48bff' stroke-width='3.5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<style>:root{--accent:#a77bff}</style>
 </head>
 <body>
 <canvas id="stage"></canvas>
 
-<div class="top">
-  <div class="mark"><a class="back" href="./" aria-label="Späť do menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a><i></i>Hlasová socha</div>
-  <div class="stats" id="stats"><b>0</b> vrstiev<br>0 výhonkov</div>
-</div>
+<header class="hud-top">
+  <a class="icon" href="./" aria-label="Späť do menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+  <div class="title">Hlasová socha</div>
+  <div class="readout"><span class="num" id="num">0</span><span class="unit" id="unit">vrstiev</span><span class="sub" id="sub">0:00 hlasu</span></div>
+</header>
 
-<div class="hint" id="hint">Hovor, spievaj, šepkaj alebo krič. Každá veta pridá vrstvu.</div>
+<p class="hint" id="hint">Hovor, spievaj, šepkaj alebo krič. Každá veta pridá vrstvu.</p>
 
-<div class="dock">
-  <button class="side" id="resetBtn" aria-label="Nová socha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
-  <button class="orb" id="orb" aria-label="Mikrofón">
-    <canvas id="ring" width="240" height="240"></canvas>
-    <span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="micIcon"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></span>
-    <em class="label" id="orbLabel">počúvam</em>
-  </button>
-  <button class="side" id="saveBtn" aria-label="Uložiť obrázok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg></button>
-</div>
-
-<div class="overlay" id="intro">
-  <div class="card">
-    <h1>Hlasová<br>socha</h1>
-    <p>Tvoj hlas sa mení na svetelný koral, ktorý rastie s každou vetou. Na konci máš sochu celého rozhovoru.</p>
-    <div class="legend">
-      <b>Hlasitosť</b><span>hrúbka a rýchlosť rastu</span>
-      <b>Výška tónu</b><span>farba, od indigovej po jantárovú</span>
-      <b>Krik</b><span>ostré kryštály</span>
-      <b>Šepot</b><span>jemné svetlé vlákna</span>
-      <b>Pauza</b><span>uzavrie vrstvu</span>
-    </div>
-    <div class="err" id="err" hidden></div>
-    <button class="cta" id="startBtn">Začať hovoriť</button>
-    <button class="ghost" id="demoBtn">Pozrieť ukážku bez mikrofónu</button>
-    <p class="fine">Zvuk sa nikam neposiela ani neukladá. Všetko beží v tvojom zariadení.</p>
+<footer class="hud-bottom">
+  <canvas class="scope" id="scope"></canvas>
+  <div class="controls">
+    <button class="ctl" id="resetBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Nová socha</button>
+    <button class="ctl mic" id="orb"><span class="dot" id="dot"></span><span id="orbLabel">Počúvam</span></button>
+    <button class="ctl" id="saveBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>Uložiť</button>
   </div>
-</div>
+</footer>
 
+<section class="intro" id="intro"><div class="intro-in">
+  <h1>Hlasová <em>socha</em></h1>
+  <p class="lede">Tvoj hlas sa mení na svetelný koral, ktorý rastie s každou vetou. Na konci máš sochu celého rozhovoru.</p>
+  <dl class="key">
+    <dt>Hlasitosť</dt><dd>hrúbka a rýchlosť rastu</dd>
+    <dt>Výška tónu</dt><dd>farba, od indigovej po jantárovú</dd>
+    <dt>Krik</dt><dd>ostré kryštály</dd>
+    <dt>Šepot</dt><dd>jemné svetlé vlákna</dd>
+    <dt>Pauza</dt><dd>uzavrie vrstvu</dd>
+  </dl>
+  <div class="err" id="err" hidden></div>
+  <div class="actions"><button class="primary" id="startBtn">Začať hovoriť</button><button class="link" id="demoBtn">Ukážka bez mikrofónu</button></div>
+  <p class="fine">Zvuk sa nikam neposiela ani neukladá. Všetko beží v tvojom zariadení.</p>
+</div></section>
 <div class="toast" id="toast"></div>
 
 <script type="importmap">
@@ -126,12 +81,12 @@ const scene = new THREE.Scene();
   const c = document.createElement('canvas'); c.width = c.height = 512;
   const g = c.getContext('2d');
   const gr = g.createRadialGradient(256,230,10,256,256,380);
-  gr.addColorStop(0,'#24164f'); gr.addColorStop(.45,'#0f0c2e'); gr.addColorStop(1,'#04040f');
+  gr.addColorStop(0,'#161226'); gr.addColorStop(.45,'#0c0b12'); gr.addColorStop(1,'#060608');
   g.fillStyle = gr; g.fillRect(0,0,512,512);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   scene.background = t;
 }
-scene.fog = new THREE.FogExp2(0x070718, 0.035);
+scene.fog = new THREE.FogExp2(0x08080c, 0.035);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
@@ -152,7 +107,7 @@ const heartLight = new THREE.PointLight(0xff4fa3, 6, 7, 1.6); scene.add(heartLig
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth/2, innerHeight/2), 0.7, 0.45, 0.86);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth/2, innerHeight/2), 0.5, 0.4, 0.9);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 composer.setPixelRatio(pr);
@@ -241,7 +196,7 @@ function emitSpore(p, dir, col, energy){
   P[i*3]=p.x; P[i*3+1]=p.y; P[i*3+2]=p.z;
   const s = rnd(.15,.6)*(.4+energy);
   spV[i*3]=dir.x*s+rnd(-.2,.2); spV[i*3+1]=dir.y*s+rnd(-.1,.3); spV[i*3+2]=dir.z*s+rnd(-.2,.2);
-  C[i*3]=col.r*2.2; C[i*3+1]=col.g*2.2; C[i*3+2]=col.b*2.2;
+  C[i*3]=col.r*1.4; C[i*3+1]=col.g*1.4; C[i*3+2]=col.b*1.4;
   S[i] = rnd(.03,.09)*(.6+energy);
   spLife[i] = spMax[i] = rnd(1.2, 3.2);
   spores.geometry.attributes.aSize.needsUpdate = true;
@@ -298,13 +253,13 @@ function addShard(p, dir, len, w, col){
   const i = shards.count++;
   _q.setFromUnitVectors(UP, dir); _s.set(w, len, w);
   shards.setMatrixAt(i, _m.compose(p, _q, _s));
-  setCol(shards, i, col, 2); touch(shards, i);
+  setCol(shards, i, col, 1.4); touch(shards, i);
   fresh.push({mesh:shards, i, r:col.r, g:col.g, b:col.b, age:0});
 }
 function updateFresh(dt){
   for(let k=fresh.length-1;k>=0;k--){
     const f = fresh[k]; f.age += dt;
-    const glow = f.age > 2.6 ? 1 : 1 + .9*Math.exp(-f.age*1.6);
+    const glow = f.age > 2.6 ? 1 : 1 + .7*Math.exp(-f.age*1.6);
     const a = f.mesh.instanceColor.array, i = f.i;
     a[i*3]=f.r*glow; a[i*3+1]=f.g*glow; a[i*3+2]=f.b*glow; touch(f.mesh, i);
     if(f.age > 2.6){ fresh[k] = fresh[fresh.length-1]; fresh.pop(); }
@@ -337,7 +292,6 @@ const colNow = new THREE.Color('#9d6bff');
 function currentColor(out){
   paletteAt(clamp(feat.pitchT + (layer%5)*.035 - .05), out);
   if(feat.level < .25) out.lerp(WHISPER, (.25-feat.level)/.25*.65);
-  if(feat.level > .8) out.lerp(_c.set('#fff0f6'), (feat.level-.8)*1.2);
   return out;
 }
 function startPhrase(){ layer++; phraseSegs = 0; tips.length = 0; seedTips(3 + ((Math.random()*3)|0)); }
@@ -385,7 +339,7 @@ function grow(dt){
         tips.push(newTip(np, nd, t.taper*.82));
         addJoint(np, Math.max(.006, r*1.25), col);
       }
-      if(L > .68 && Math.random() < (L-.68)*1.1){
+      if(L > .7 && Math.random() < (L-.7)*.55){
         randUnit(_r).multiplyScalar(.9).add(t.dir).normalize();
         addShard(np, _r.clone(), (.12 + L*.42)*rnd(.5,1.1), .016 + L*.03, col);
       }
@@ -483,36 +437,35 @@ function analyseDemo(dt){
 }
 
 /* ---------- UI ---------- */
-const ring = $('ring'), rg = ring.getContext('2d'), root = document.documentElement;
-function drawRing(){
-  rg.clearRect(0,0,240,240);
-  const hex = '#' + colNow.getHexString();
-  rg.strokeStyle = hex; rg.lineWidth = 3; rg.lineJoin = 'round';
-  rg.shadowColor = hex; rg.shadowBlur = 12;
-  rg.beginPath();
-  for(let i=0;i<=256;i++){
-    const a = i/256*Math.PI*2 - Math.PI/2;
-    const r = 78 + feat.wave[i%256]*90*(micOn||mode==='demo' ? 1 : 0);
-    const x = 120 + Math.cos(a)*r, y = 120 + Math.sin(a)*r;
-    i ? rg.lineTo(x,y) : rg.moveTo(x,y);
+const scope = $('scope'), sg = scope.getContext('2d'), root = document.documentElement;
+function drawScope(){
+  const w = scope.clientWidth, h = scope.clientHeight, dpr = Math.min(devicePixelRatio||1, 2);
+  if(scope.width !== Math.round(w*dpr)){ scope.width = Math.round(w*dpr); scope.height = Math.round(h*dpr); }
+  sg.setTransform(dpr,0,0,dpr,0,0); sg.clearRect(0,0,w,h);
+  const live = micOn || mode === 'demo';
+  sg.strokeStyle = live ? '#' + colNow.getHexString() : 'rgba(236,235,230,.22)';
+  sg.lineWidth = 1.25; sg.lineJoin = 'round'; sg.beginPath();
+  for(let i=0;i<256;i++){
+    const x = i/255*w, taper = Math.sin(Math.PI*i/255);
+    const y = h/2 - clamp((live ? feat.wave[i] : 0)*h*1.15*taper, -h/2+1, h/2-1);
+    i ? sg.lineTo(x,y) : sg.moveTo(x,y);
   }
-  rg.stroke();
+  sg.stroke();
 }
 let toastT = 0;
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
-const nf = new Intl.NumberFormat('sk-SK');
 let lastStats = '';
 function updateStats(){
   const vr = layer === 1 ? 'vrstva' : (layer >= 2 && layer <= 4 ? 'vrstvy' : 'vrstiev');
-  const sec = Math.floor(voiceTime);
-  const s = `<b>${layer}</b> ${vr}<br>${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} hlasu`;
-  if(s !== lastStats){ $('stats').innerHTML = s; lastStats = s; }
+  const sec = Math.floor(voiceTime), sub = `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} hlasu`;
+  const k = layer + vr + sub;
+  if(k !== lastStats){ $('num').textContent = layer; $('unit').textContent = vr; $('sub').textContent = sub; lastStats = k; }
 }
 function setOrb(){
   const o = $('orb'), lab = $('orbLabel');
-  if(mode === 'demo'){ o.classList.remove('off'); lab.textContent = 'ukážka · ťukni pre mikrofón'; }
-  else if(micOn){ o.classList.remove('off'); lab.textContent = 'počúvam'; }
-  else { o.classList.add('off'); lab.textContent = 'pozastavené'; }
+  if(mode === 'demo'){ o.classList.remove('off'); lab.textContent = 'Zapnúť mikrofón'; }
+  else if(micOn){ o.classList.remove('off'); lab.textContent = 'Počúvam'; }
+  else { o.classList.add('off'); lab.textContent = 'Pozastavené'; }
 }
 let wakeLock = null;
 async function wake(){ try{ wakeLock = await navigator.wakeLock?.request('screen'); }catch{} }
@@ -554,9 +507,9 @@ $('saveBtn').onclick = () => {
   const out = document.createElement('canvas'); out.width = w; out.height = h;
   const g = out.getContext('2d'); g.drawImage(canvas, 0, 0);
   const u = Math.max(w, h)/1000;
-  g.fillStyle = 'rgba(243,241,255,.92)'; g.font = `800 ${Math.round(26*u)}px Syne, sans-serif`;
+  g.fillStyle = 'rgba(236,235,230,.95)'; g.font = `400 ${Math.round(38*u)}px "Instrument Serif", Georgia, serif`;
   g.fillText('Hlasová socha', 28*u, h - 52*u);
-  g.fillStyle = 'rgba(169,166,204,.9)'; g.font = `600 ${Math.round(15*u)}px Manrope, sans-serif`;
+  g.fillStyle = 'rgba(141,139,132,.95)'; g.font = `400 ${Math.round(14*u)}px Geist, system-ui, sans-serif`;
   const d = new Date();
   g.fillText(`${layer} ${layer===1?'vrstva':(layer>=2&&layer<=4?'vrstvy':'vrstiev')} · ${d.toLocaleDateString('sk-SK')}`, 28*u, h - 26*u);
   out.toBlob(async blob => {
@@ -598,9 +551,9 @@ function frame(){
 
   const L = feat.level, t = clock.elapsedTime;
   heart.scale.setScalar(.8 + L*.35 + Math.sin(t*2)*.04);
-  heart.material.emissive.copy(colNow); heart.material.emissiveIntensity = 1.1 + L*1.6;
+  heart.material.emissive.copy(colNow); heart.material.emissiveIntensity = .7 + L*1.1;
   heartLight.color.copy(colNow); heartLight.intensity = 2 + L*5;
-  bloom.strength = .7 + L*.3;
+  bloom.strength = .5 + L*.2;
   dust.rotation.y += dt*.02;
   if(!hintGone && layer >= 2){ hintGone = true; $('hint').style.opacity = 0; }
 
@@ -617,8 +570,9 @@ function frame(){
   }
   controls.update();
   composer.render();
-  drawRing();
-  root.style.setProperty('--hue', '#' + colNow.getHexString());
+  drawScope();
+  $('dot').style.transform = `scale(${1 + feat.level*.9})`;
+  root.style.setProperty('--accent', '#' + colNow.getHexString());
   updateStats();
 
   if(!fpsChecked){
@@ -631,6 +585,9 @@ resize();
 setOrb();
 requestAnimationFrame(frame);
 
+{ const q = new URLSearchParams(location.search);
+  if(q.has('clean')) document.body.classList.add('clean');
+  if(q.has('demo')) $('demoBtn').click(); }
 window.__socha = { stats: () => ({segs:segs.count, joints:joints.count, shards:shards.count, layer, tips:tips.length, level:feat.level, pitchT:feat.pitchT, mode, micOn, fps, pr, rms:dbg.rms, noise, peak, voiced:feat.voiced, speaking}), demo: () => $('demoBtn').click() };
 </script>
 </body>
