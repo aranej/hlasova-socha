@@ -98,3 +98,16 @@ button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text
 .sheet h3{font:400 32px/1 var(--serif);margin-bottom:18px}
 .sheet .key{margin-bottom:8px}
 .sheet .fine{margin:6px 0 10px}
+
+/* gallery */
+.gal-btn{margin-left:2px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:14px;max-height:min(56vh,520px);overflow-y:auto;margin:6px 0 18px}
+.gi{position:relative}
+.gi-open{display:block;width:100%;text-align:left}
+.gi-open img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:4px;background:#000;outline:1px solid var(--line);transition:outline-color .2s}
+.gi-open span{display:block;font-size:12px;color:var(--dim);margin-top:6px;line-height:1.3}
+.gi.armed img{outline:2px solid var(--accent)}
+.gi-del{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(10,10,11,.72);color:var(--dim)}
+.gi-del svg{width:14px;height:14px}
+.gi.del-armed .gi-del{color:#ff6a5a;background:rgba(40,8,8,.9)}
+.title{overflow:hidden;text-overflow:ellipsis}
