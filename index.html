@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#06071a">
+<title>Hlasová socha</title>
+<meta name="description" content="Hovor a z tvojho hlasu rastie svetelný koral. Hlasitosť tvaruje hrúbku, výška tónu farbu, krik ostré kryštály. Každá veta je nová vrstva.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2306071a'/%3E%3Cpath d='M32 54V30M32 38l-10-12M32 34l11-14M22 26l-6-6M43 20l3-8' stroke='%23ff4fa3' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='32' cy='30' r='5' fill='%23ffc457'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#06071a;--ink:#f3f1ff;--dim:#a9a6cc;--glass:rgba(20,18,48,.55);--line:rgba(255,255,255,.12);--hot:#ff4fa3;--amber:#ffc457;--hue:#9d6bff}
+*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overscroll-behavior:none}
+canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 16px) max(18px,env(safe-area-inset-right,0px)) 0 max(18px,env(safe-area-inset-left,0px));pointer-events:none}
+.mark{font:800 17px/1 Syne,sans-serif;letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
+.mark i{width:9px;height:9px;border-radius:50%;background:var(--hue);box-shadow:0 0 14px var(--hue);transition:background .3s,box-shadow .3s}
+.stats{font-size:13px;color:var(--dim);text-align:right;line-height:1.35}
+.stats b{color:var(--ink);font-weight:700}
+.hint{opacity:0;position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);text-align:center;color:var(--dim);font-size:15px;padding:0 24px;transition:opacity .8s;pointer-events:none}
+.dock{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);display:flex;align-items:center;gap:22px}
+.side{width:52px;height:52px;border-radius:50%;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:grid;place-items:center;transition:transform .15s,background .2s}
+.side:active{transform:scale(.92)}
+.side svg{width:22px;height:22px}
+.side.armed{background:rgba(255,79,163,.35);border-color:var(--hot)}
+.orb{position:relative;width:92px;height:92px;border-radius:50%;display:grid;place-items:center}
+.orb canvas{position:absolute;inset:-14px;width:120px;height:120px;pointer-events:none}
+.orb span{position:relative;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.35),transparent 60%),var(--hue);display:grid;place-items:center;box-shadow:0 0 30px -4px var(--hue);transition:background .3s,box-shadow .3s,transform .15s}
+.orb:active span{transform:scale(.93)}
+.orb svg{width:26px;height:26px}
+.orb.off span{background:#2a2850;box-shadow:none}
+.label{position:absolute;top:100%;margin-top:6px;font-size:12px;color:var(--dim);white-space:nowrap}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:24px max(24px,env(safe-area-inset-left,0px));background:radial-gradient(ellipse at 50% 40%,rgba(30,18,70,.55),rgba(6,7,26,.92) 70%);transition:opacity .7s;z-index:5}
+.overlay.gone{opacity:0;pointer-events:none}
+.card{max-width:460px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px}
+.card h1{font:800 clamp(40px,11vw,64px)/.98 Syne,sans-serif;letter-spacing:-.03em;background:linear-gradient(100deg,#b9a2ff 0%,#ff4fa3 50%,#ffc457 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card p{color:var(--dim);font-size:17px;max-width:36ch}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;text-align:left;font-size:14px;color:var(--dim);margin:2px 0 6px}
+.legend b{color:var(--ink);font-weight:600}
+.cta{min-height:56px;padding:0 34px;border-radius:999px;background:linear-gradient(100deg,#7b5cff,#ff4fa3);font-weight:700;font-size:17px;box-shadow:0 12px 40px -10px #ff4fa3}
+.cta:active{transform:scale(.97)}
+.ghost{min-height:44px;padding:0 18px;color:var(--dim);font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.fine{font-size:12.5px;color:#7d7aa6}
+.err{color:#ffb3cf;font-size:15px;background:rgba(255,79,163,.1);border:1px solid rgba(255,79,163,.35);border-radius:14px;padding:12px 16px;text-align:left}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translate(-50%,-10px);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap;z-index:6}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div class="top">
+  <div class="mark"><i></i>Hlasová socha</div>
+  <div class="stats" id="stats"><b>0</b> vrstiev<br>0 výhonkov</div>
+</div>
+
+<div class="hint" id="hint">Hovor, spievaj, šepkaj alebo krič. Každá veta pridá vrstvu.</div>
+
+<div class="dock">
+  <button class="side" id="resetBtn" aria-label="Nová socha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+  <button class="orb" id="orb" aria-label="Mikrofón">
+    <canvas id="ring" width="240" height="240"></canvas>
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="micIcon"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></span>
+    <em class="label" id="orbLabel">počúvam</em>
+  </button>
+  <button class="side" id="saveBtn" aria-label="Uložiť obrázok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg></button>
+</div>
+
+<div class="overlay" id="intro">
+  <div class="card">
+    <h1>Hlasová<br>socha</h1>
+    <p>Tvoj hlas sa mení na svetelný koral, ktorý rastie s každou vetou. Na konci máš sochu celého rozhovoru.</p>
+    <div class="legend">
+      <b>Hlasitosť</b><span>hrúbka a rýchlosť rastu</span>
+      <b>Výška tónu</b><span>farba, od indigovej po jantárovú</span>
+      <b>Krik</b><span>ostré kryštály</span>
+      <b>Šepot</b><span>jemné svetlé vlákna</span>
+      <b>Pauza</b><span>uzavrie vrstvu</span>
+    </div>
+    <div class="err" id="err" hidden></div>
+    <button class="cta" id="startBtn">Začať hovoriť</button>
+    <button class="ghost" id="demoBtn">Pozrieť ukážku bez mikrofónu</button>
+    <p class="fine">Zvuk sa nikam neposiela ani neukladá. Všetko beží v tvojom zariadení.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = id => document.getElementById(id);
+const clamp = (x,a=0,b=1) => Math.min(b,Math.max(a,x));
+const lerp = (a,b,t) => a+(b-a)*t;
+const rnd = (a=0,b=1) => a+Math.random()*(b-a);
+
+/* ---------- renderer & scene ---------- */
+const canvas = $('stage');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
+let pr = Math.min(devicePixelRatio||1, 1.75);
+renderer.setPixelRatio(pr);
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+{
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(256,230,10,256,256,380);
+  gr.addColorStop(0,'#24164f'); gr.addColorStop(.45,'#0f0c2e'); gr.addColorStop(1,'#04040f');
+  g.fillStyle = gr; g.fillRect(0,0,512,512);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  scene.background = t;
+}
+scene.fog = new THREE.FogExp2(0x070718, 0.035);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 0.05, 200);
+camera.position.set(0, 1.2, 6.5);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.06;
+controls.enablePan = false; controls.minDistance = 1.5; controls.maxDistance = 25;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.5;
+controls.target.set(0, 0.2, 0);
+let userTouchedAt = -1e9;
+controls.addEventListener('start', () => userTouchedAt = performance.now());
+controls.addEventListener('end', () => userTouchedAt = performance.now());
+
+scene.add(new THREE.HemisphereLight(0x9fa8ff, 0x1a0820, 0.35));
+const keyLight = new THREE.DirectionalLight(0xffffff, 0.9); keyLight.position.set(3,5,4); scene.add(keyLight);
+const heartLight = new THREE.PointLight(0xff4fa3, 6, 7, 1.6); scene.add(heartLight);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth/2, innerHeight/2), 0.7, 0.45, 0.86);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+composer.setPixelRatio(pr);
+
+/* ---------- palette ---------- */
+const STOPS = ['#3a2cff','#7a45ff','#c03cff','#ff3d9a','#ff6a4d','#ffb23d','#ffe08a'].map(c => new THREE.Color(c));
+const WHISPER = new THREE.Color('#bfe6ff');
+const _c = new THREE.Color();
+function paletteAt(t, out = new THREE.Color()){
+  t = clamp(t) * (STOPS.length-1);
+  const i = Math.min(STOPS.length-2, Math.floor(t));
+  return out.copy(STOPS[i]).lerp(STOPS[i+1], t-i);
+}
+
+/* ---------- materials with glow from instance colour ---------- */
+function glowMat(opts){
+  const boost = opts.boost ?? 0.4; delete opts.boost;
+  const m = new THREE.MeshStandardMaterial(opts);
+  m.userData.boost = {value: boost};
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uBoost = m.userData.boost;
+    sh.fragmentShader = 'uniform float uBoost;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance += vColor * uBoost;\n#endif');
+  };
+  return m;
+}
+const branchMat = glowMat({color:0xffffff, roughness:.3, metalness:.2, envMapIntensity:.7, boost:.32});
+const shardMat  = glowMat({color:0xffffff, roughness:.12, metalness:.55, envMapIntensity:1.4, flatShading:true, boost:.5});
+
+const MAX_SEG = 16000, MAX_JOINT = 4000, MAX_SHARD = 2600;
+function makeInst(geo, mat, max){
+  const m = new THREE.InstancedMesh(geo, mat, max);
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max*3), 3);
+  m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  m.count = 0; m.frustumCulled = false;
+  m.userData.lo = Infinity; m.userData.hi = -1;
+  return m;
+}
+const sculpt = new THREE.Group(); scene.add(sculpt);
+const segs   = makeInst(new THREE.CylinderGeometry(1, 1, 1, 7, 1, true), branchMat, MAX_SEG);
+const joints = makeInst(new THREE.IcosahedronGeometry(1, 1), branchMat, MAX_JOINT);
+const shardGeo = new THREE.ConeGeometry(1, 1, 4); shardGeo.translate(0, .5, 0);
+const shards = makeInst(shardGeo, shardMat, MAX_SHARD);
+sculpt.add(segs, joints, shards);
+
+const heart = new THREE.Mesh(new THREE.IcosahedronGeometry(.16, 3),
+  new THREE.MeshStandardMaterial({color:0x220a2a, emissive:0xff4fa3, emissiveIntensity:2, roughness:.3}));
+sculpt.add(heart);
+
+/* ---------- particles: spores + dust ---------- */
+const pMat = new THREE.ShaderMaterial({
+  uniforms:{uPR:{value:pr}},
+  vertexShader:`attribute vec3 aColor;attribute float aSize;attribute float aAlpha;varying vec3 vC;varying float vA;uniform float uPR;
+  void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=aSize*uPR*(420./-mv.z);vC=aColor;vA=aAlpha;}`,
+  fragmentShader:`varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,0.,d);a*=a;if(a<.01)discard;gl_FragColor=vec4(vC*a*vA,1.);}`,
+  transparent:true, depthWrite:false, blending:THREE.AdditiveBlending
+});
+function pointCloud(n){
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(n),1));
+  g.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n),1).setUsage(THREE.DynamicDrawUsage));
+  const p = new THREE.Points(g, pMat); p.frustumCulled = false; return p;
+}
+const DUST = 600;
+const dust = pointCloud(DUST); scene.add(dust);
+{
+  const P = dust.geometry.attributes.position.array, C = dust.geometry.attributes.aColor.array,
+        S = dust.geometry.attributes.aSize.array, A = dust.geometry.attributes.aAlpha.array;
+  for(let i=0;i<DUST;i++){
+    const r = rnd(3.5, 14), th = rnd(0, Math.PI*2), y = rnd(-5, 7);
+    P[i*3]=Math.cos(th)*r; P[i*3+1]=y; P[i*3+2]=Math.sin(th)*r;
+    paletteAt(rnd(0,.6), _c).lerp(WHISPER, .5);
+    C[i*3]=_c.r; C[i*3+1]=_c.g; C[i*3+2]=_c.b; S[i]=rnd(.015,.06); A[i]=rnd(.15,.55);
+  }
+}
+const SPORES = 1400;
+const spores = pointCloud(SPORES); sculpt.add(spores);
+const spV = new Float32Array(SPORES*3), spLife = new Float32Array(SPORES), spMax = new Float32Array(SPORES);
+let spHead = 0;
+function emitSpore(p, dir, col, energy){
+  const i = spHead; spHead = (spHead+1) % SPORES;
+  const P = spores.geometry.attributes.position.array, C = spores.geometry.attributes.aColor.array, S = spores.geometry.attributes.aSize.array;
+  P[i*3]=p.x; P[i*3+1]=p.y; P[i*3+2]=p.z;
+  const s = rnd(.15,.6)*(.4+energy);
+  spV[i*3]=dir.x*s+rnd(-.2,.2); spV[i*3+1]=dir.y*s+rnd(-.1,.3); spV[i*3+2]=dir.z*s+rnd(-.2,.2);
+  C[i*3]=col.r*2.2; C[i*3+1]=col.g*2.2; C[i*3+2]=col.b*2.2;
+  S[i] = rnd(.03,.09)*(.6+energy);
+  spLife[i] = spMax[i] = rnd(1.2, 3.2);
+  spores.geometry.attributes.aSize.needsUpdate = true;
+}
+function updateSpores(dt){
+  const P = spores.geometry.attributes.position.array, A = spores.geometry.attributes.aAlpha.array;
+  for(let i=0;i<SPORES;i++){
+    if(spLife[i] <= 0){ if(A[i]){A[i]=0;} continue; }
+    spLife[i] -= dt;
+    const k = 1 - dt*.8;
+    spV[i*3]*=k; spV[i*3+1]=spV[i*3+1]*k+dt*.05; spV[i*3+2]*=k;
+    P[i*3]+=spV[i*3]*dt; P[i*3+1]+=spV[i*3+1]*dt; P[i*3+2]+=spV[i*3+2]*dt;
+    const t = spLife[i]/spMax[i];
+    A[i] = Math.max(0, Math.sin(t*Math.PI)) * .9;
+  }
+  spores.geometry.attributes.position.needsUpdate = true;
+  spores.geometry.attributes.aColor.needsUpdate = true;
+  spores.geometry.attributes.aAlpha.needsUpdate = true;
+}
+
+/* ---------- instance writes ---------- */
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _d = new THREE.Vector3();
+const UP = new THREE.Vector3(0,1,0);
+function touch(mesh, i){ const u = mesh.userData; if(i<u.lo)u.lo=i; if(i>u.hi)u.hi=i; }
+function flush(mesh){
+  const u = mesh.userData; if(u.hi < 0) return;
+  const n = u.hi - u.lo + 1;
+  mesh.instanceMatrix.clearUpdateRanges(); mesh.instanceMatrix.addUpdateRange(u.lo*16, n*16); mesh.instanceMatrix.needsUpdate = true;
+  mesh.instanceColor.clearUpdateRanges(); mesh.instanceColor.addUpdateRange(u.lo*3, n*3); mesh.instanceColor.needsUpdate = true;
+  u.lo = Infinity; u.hi = -1;
+}
+const fresh = []; // {mesh,i,r,g,b,age}
+function setCol(mesh, i, c, k){ const a = mesh.instanceColor.array; a[i*3]=c.r*k; a[i*3+1]=c.g*k; a[i*3+2]=c.b*k; }
+function addSeg(a, b, r, col){
+  if(segs.count >= MAX_SEG) return false;
+  const i = segs.count++;
+  _d.subVectors(b, a); const len = _d.length(); _d.divideScalar(len||1);
+  _q.setFromUnitVectors(UP, _d); _p.addVectors(a, b).multiplyScalar(.5); _s.set(r, len*1.18, r);
+  segs.setMatrixAt(i, _m.compose(_p, _q, _s));
+  setCol(segs, i, col, 1.9); touch(segs, i);
+  fresh.push({mesh:segs, i, r:col.r, g:col.g, b:col.b, age:0});
+  return true;
+}
+function addJoint(p, r, col, glow=2){
+  if(joints.count >= MAX_JOINT) return;
+  const i = joints.count++;
+  _q.identity(); _s.setScalar(r);
+  joints.setMatrixAt(i, _m.compose(p, _q, _s));
+  setCol(joints, i, col, glow); touch(joints, i);
+  fresh.push({mesh:joints, i, r:col.r, g:col.g, b:col.b, age:0});
+}
+function addShard(p, dir, len, w, col){
+  if(shards.count >= MAX_SHARD) return;
+  const i = shards.count++;
+  _q.setFromUnitVectors(UP, dir); _s.set(w, len, w);
+  shards.setMatrixAt(i, _m.compose(p, _q, _s));
+  setCol(shards, i, col, 2); touch(shards, i);
+  fresh.push({mesh:shards, i, r:col.r, g:col.g, b:col.b, age:0});
+}
+function updateFresh(dt){
+  for(let k=fresh.length-1;k>=0;k--){
+    const f = fresh[k]; f.age += dt;
+    const glow = f.age > 2.6 ? 1 : 1 + .9*Math.exp(-f.age*1.6);
+    const a = f.mesh.instanceColor.array, i = f.i;
+    a[i*3]=f.r*glow; a[i*3+1]=f.g*glow; a[i*3+2]=f.b*glow; touch(f.mesh, i);
+    if(f.age > 2.6){ fresh[k] = fresh[fresh.length-1]; fresh.pop(); }
+  }
+}
+
+/* ---------- growth ---------- */
+const R_MAX = 3.1, MAX_TIPS = 30, SEG_LEN = .055;
+let tips = [], nodes = [], layer = 0, maxR = .3, totalSegs = 0, voiceTime = 0;
+const bmin = new THREE.Vector3(-.3,-.3,-.3), bmax = new THREE.Vector3(.3,.3,.3), center = new THREE.Vector3(0,.2,0);
+const _r = new THREE.Vector3(), _o = new THREE.Vector3();
+function randUnit(v){ const u = rnd(-1,1), th = rnd(0, Math.PI*2), s = Math.sqrt(1-u*u); return v.set(s*Math.cos(th), u, s*Math.sin(th)); }
+function newTip(pos, dir, taper){ return {pos:pos.clone(), dir:dir.clone().normalize(), taper, life:rnd(1.6, 4.2), step:0, travel:0}; }
+function seedTips(n){
+  for(let k=0;k<n && tips.length<MAX_TIPS;k++){
+    if(nodes.length < 8){
+      randUnit(_r); _r.y = Math.abs(_r.y)*.8 + .2; _r.normalize();
+      tips.push(newTip(_r.clone().multiplyScalar(.17), _r, 1));
+    } else {
+      let best = null, bd = -1;
+      for(let j=0;j<7;j++){ const nd = nodes[(Math.random()*nodes.length)|0]; const d = nd.lengthSq() + Math.random()*.6; if(d>bd){bd=d;best=nd;} }
+      randUnit(_r).multiplyScalar(.7).add(_o.copy(best).normalize()).normalize();
+      tips.push(newTip(best, _r, rnd(.7, 1)));
+    }
+  }
+}
+const feat = {raw:0, level:0, pitchT:.4, bright:.4, flux:0, voiced:false, wave:new Float32Array(256)};
+let speaking = false, silentT = 0, phraseSegs = 0, full = false;
+const colNow = new THREE.Color('#9d6bff');
+function currentColor(out){
+  paletteAt(clamp(feat.pitchT + (layer%5)*.035 - .05), out);
+  if(feat.level < .25) out.lerp(WHISPER, (.25-feat.level)/.25*.65);
+  if(feat.level > .8) out.lerp(_c.set('#fff0f6'), (feat.level-.8)*1.2);
+  return out;
+}
+function startPhrase(){ layer++; phraseSegs = 0; tips.length = 0; seedTips(3 + ((Math.random()*3)|0)); }
+function endPhrase(){
+  for(const t of tips){ currentColor(_c); addJoint(t.pos, .02 + t.taper*.03, _c); }
+  tips.length = 0;
+}
+function grow(dt){
+  const L = feat.level;
+  if(feat.voiced){ silentT = 0; if(!speaking){ speaking = true; startPhrase(); } }
+  else { silentT += dt; if(speaking && silentT > .7){ speaking = false; endPhrase(); } }
+  if(!feat.voiced || full) return;
+  voiceTime += dt;
+  if(tips.length === 0) seedTips(2);
+  const col = currentColor(colNow);
+  const speed = .22 + L*1.9;
+  const radius = .005 + L*L*.042 + L*.01;
+  for(let k=tips.length-1;k>=0;k--){
+    const t = tips[k];
+    t.travel += speed*dt;
+    while(t.travel >= SEG_LEN){
+      t.travel -= SEG_LEN;
+      randUnit(_r).multiplyScalar(.18 + feat.bright*.35);
+      _o.copy(t.pos).normalize().multiplyScalar(.06);
+      t.dir.add(_r).add(_o);
+      t.dir.y += .045;
+      t.dir.x += -t.pos.z*feat.pitchT*.05; t.dir.z += t.pos.x*feat.pitchT*.05;
+      const len = t.pos.length();
+      if(len > R_MAX*.8) t.dir.addScaledVector(t.pos, -(len-R_MAX*.8)/len*1.2);
+      if(t.pos.y < -1.2) t.dir.y += .3;
+      t.dir.normalize();
+      const np = _p.copy(t.pos).addScaledVector(t.dir, SEG_LEN).clone();
+      const r = radius * t.taper;
+      if(!addSeg(t.pos, np, Math.max(.004, r), col)){ full = true; onFull(); return; }
+      totalSegs++; phraseSegs++;
+      t.pos.copy(np); t.step++; t.life -= SEG_LEN; t.taper *= .994;
+      if(t.step % 3 === 0 && nodes.length < 30000) nodes.push(np);
+      bmin.min(np); bmax.max(np); center.addVectors(bmin,bmax).multiplyScalar(.5);
+      maxR = Math.max(.3, bmax.distanceTo(bmin)*.5);
+      const bp = .025 + feat.flux*1.5 + feat.bright*.03;
+      if(Math.random() < bp && tips.length < MAX_TIPS){
+        const ang = .45 + feat.pitchT*.75;
+        _o.crossVectors(t.dir, randUnit(_r)).normalize();
+        const nd = t.dir.clone().applyAxisAngle(_o, ang);
+        tips.push(newTip(np, nd, t.taper*.82));
+        addJoint(np, Math.max(.006, r*1.25), col);
+      }
+      if(L > .68 && Math.random() < (L-.68)*1.1){
+        randUnit(_r).multiplyScalar(.9).add(t.dir).normalize();
+        addShard(np, _r.clone(), (.12 + L*.42)*rnd(.5,1.1), .016 + L*.03, col);
+      }
+      if(Math.random() < L*.35) emitSpore(np, t.dir, col, L);
+      if(t.life <= 0 || t.taper < .3){ addJoint(np, Math.max(.012, r*2), col); tips.splice(k,1); break; }
+    }
+  }
+}
+function onFull(){ toast('Socha je hotová. Ulož ju alebo začni novú.'); }
+function resetSculpture(){
+  segs.count = joints.count = shards.count = 0; fresh.length = 0; tips.length = 0; nodes.length = 0;
+  layer = 0; maxR = .3; totalSegs = 0; voiceTime = 0; full = false; speaking = false;
+  bmin.setScalar(-.3); bmax.setScalar(.3); center.set(0,.2,0);
+  spLife.fill(0); spores.geometry.attributes.aAlpha.array.fill(0);
+}
+
+/* ---------- audio ---------- */
+let ac = null, an = null, td = null, fd = null, stream = null, mode = 'idle', micOn = false;
+const dbg = {rms:0};
+let noise = .004, peak = .06, prevLvl = 0, pitchHz = 0, frameN = 0;
+async function startMic(){
+  if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('insecure'), {name:'Insecure'});
+  stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:true, autoGainControl:false}});
+  ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+  if(ac.state === 'suspended') await ac.resume();
+  an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = .5;
+  ac.createMediaStreamSource(stream).connect(an);
+  td = new Float32Array(an.fftSize); fd = new Uint8Array(an.frequencyBinCount);
+  mode = 'mic'; micOn = true; wake();
+}
+function stopMic(){ stream?.getTracks().forEach(t => t.stop()); stream = null; micOn = false; }
+function detectPitch(b, sr){
+  const n = b.length, half = n >> 1;
+  let e = 0; for(let i=0;i<half;i++) e += b[i]*b[i];
+  if(e < 1e-5) return [0,0];
+  const lo = Math.floor(sr/900), hi = Math.min(Math.floor(sr/70), half);
+  let maxC = 0; const cs = new Float32Array(hi+2);
+  for(let lag=lo; lag<=hi; lag++){
+    let c = 0; for(let i=0;i<half;i++) c += b[i]*b[i+lag];
+    c /= e; cs[lag] = c; if(c > maxC) maxC = c;
+  }
+  if(maxC < .45) return [0, maxC];
+  for(let lag=lo+1; lag<hi; lag++){
+    if(cs[lag] > maxC*.88 && cs[lag] >= cs[lag-1] && cs[lag] >= cs[lag+1]){
+      const a = cs[lag-1], b2 = cs[lag], c = cs[lag+1], den = a - 2*b2 + c;
+      const sh = den ? .5*(a-c)/den : 0;
+      return [sr/(lag+sh), maxC];
+    }
+  }
+  return [0, maxC];
+}
+function analyseMic(dt){
+  an.getFloatTimeDomainData(td);
+  let s = 0; for(let i=0;i<td.length;i++) s += td[i]*td[i];
+  const rms = Math.sqrt(s/td.length); dbg.rms = rms;
+  if(rms < noise) noise = lerp(noise, rms, 1-Math.exp(-dt/.08)); else if(feat.raw < .15) noise = lerp(noise, rms, 1-Math.exp(-dt/6));
+  noise = clamp(noise, .0008, .05);
+  peak = Math.max(rms, peak*Math.exp(-dt/30), noise*6, .03);
+  const gate = noise*2.2 + .002;
+  const raw = clamp((rms - gate)/(peak - gate + 1e-4));
+  feat.raw = raw;
+  feat.level = lerp(feat.level, raw, 1-Math.exp(-dt/(raw > feat.level ? .04 : .14)));
+  feat.voiced = raw > .06 || feat.level > .12;
+  if((frameN++ & 1) === 0){
+    const [hz, conf] = detectPitch(td, ac.sampleRate);
+    if(hz > 70 && hz < 900 && conf > .5) pitchHz = pitchHz ? lerp(pitchHz, hz, .25) : hz;
+    an.getByteFrequencyData(fd);
+    let num = 0, den = 0; const binHz = ac.sampleRate/an.fftSize;
+    for(let i=2;i<fd.length;i++){ num += i*binHz*fd[i]; den += fd[i]; }
+    const cen = den ? num/den : 0;
+    feat.bright = lerp(feat.bright, clamp((cen-500)/3500), .15);
+  }
+  if(pitchHz) feat.pitchT = lerp(feat.pitchT, clamp((Math.log2(pitchHz) - Math.log2(85)) / (Math.log2(520) - Math.log2(85))), .12);
+  for(let i=0;i<256;i++) feat.wave[i] = td[i*8];
+}
+/* demo voice: phrases, syllables, pitch glides, occasional shouts */
+let demoN = 0, demoT = 0, demoPhraseEnd = 0, demoGapEnd = 0, demoShout = false, demoBase = .4;
+function analyseDemo(dt){
+  demoT += dt;
+  let raw = 0;
+  if(demoT < demoPhraseEnd){
+    const syl = Math.abs(Math.sin(demoT*Math.PI*4.3)) * (.6 + .4*Math.sin(demoT*1.7));
+    raw = demoShout ? .75 + .25*syl : .18 + .55*syl;
+    feat.pitchT = clamp(demoBase + .18*Math.sin(demoT*1.3) + (demoShout ? .25 : 0));
+    feat.bright = clamp(.3 + raw*.5);
+  } else if(demoT > demoGapEnd){
+    demoPhraseEnd = demoT + rnd(1.6, 3.6); demoGapEnd = demoPhraseEnd + rnd(.95, 1.5);
+    demoN++; demoShout = demoN % 3 === 0 || Math.random() < .15; demoBase = rnd(.05, .7);
+  }
+  feat.raw = raw;
+  feat.level = lerp(feat.level, raw, 1-Math.exp(-dt/(raw > feat.level ? .05 : .14)));
+  feat.voiced = raw > .06 || feat.level > .12;
+  const hz = 110 + feat.pitchT*300;
+  for(let i=0;i<256;i++) feat.wave[i] = Math.sin(i/256*Math.PI*2*hz/40 + demoT*30) * feat.level * .5 * (1 + .3*Math.sin(i*.31));
+}
+
+/* ---------- UI ---------- */
+const ring = $('ring'), rg = ring.getContext('2d'), root = document.documentElement;
+function drawRing(){
+  rg.clearRect(0,0,240,240);
+  const hex = '#' + colNow.getHexString();
+  rg.strokeStyle = hex; rg.lineWidth = 3; rg.lineJoin = 'round';
+  rg.shadowColor = hex; rg.shadowBlur = 12;
+  rg.beginPath();
+  for(let i=0;i<=256;i++){
+    const a = i/256*Math.PI*2 - Math.PI/2;
+    const r = 78 + feat.wave[i%256]*90*(micOn||mode==='demo' ? 1 : 0);
+    const x = 120 + Math.cos(a)*r, y = 120 + Math.sin(a)*r;
+    i ? rg.lineTo(x,y) : rg.moveTo(x,y);
+  }
+  rg.stroke();
+}
+let toastT = 0;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+const nf = new Intl.NumberFormat('sk-SK');
+let lastStats = '';
+function updateStats(){
+  const vr = layer === 1 ? 'vrstva' : (layer >= 2 && layer <= 4 ? 'vrstvy' : 'vrstiev');
+  const sec = Math.floor(voiceTime);
+  const s = `<b>${layer}</b> ${vr}<br>${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} hlasu`;
+  if(s !== lastStats){ $('stats').innerHTML = s; lastStats = s; }
+}
+function setOrb(){
+  const o = $('orb'), lab = $('orbLabel');
+  if(mode === 'demo'){ o.classList.remove('off'); lab.textContent = 'ukážka · ťukni pre mikrofón'; }
+  else if(micOn){ o.classList.remove('off'); lab.textContent = 'počúvam'; }
+  else { o.classList.add('off'); lab.textContent = 'pozastavené'; }
+}
+let wakeLock = null;
+async function wake(){ try{ wakeLock = await navigator.wakeLock?.request('screen'); }catch{} }
+document.addEventListener('visibilitychange', () => { if(!document.hidden && micOn){ ac?.resume(); wake(); } });
+
+function micError(e){
+  const el = $('err'); el.hidden = false;
+  if(e.name === 'NotAllowedError' || e.name === 'SecurityError')
+    el.textContent = 'Mikrofón je zablokovaný. V Chrome ťukni na ikonu vľavo od adresy, otvor Povolenia, zapni Mikrofón a obnov stránku.';
+  else if(e.name === 'NotFoundError') el.textContent = 'Nenašiel som žiadny mikrofón.';
+  else if(e.name === 'Insecure') el.textContent = 'Mikrofón funguje len na zabezpečenej adrese (https).';
+  else el.textContent = 'Mikrofón sa nepodarilo spustiť (' + (e.name||'chyba') + ').';
+  $('intro').classList.remove('gone');
+}
+$('startBtn').onclick = async () => {
+  $('startBtn').disabled = true;
+  try{ await startMic(); $('intro').classList.add('gone'); $('hint').style.opacity = 1; setOrb(); }
+  catch(e){ micError(e); }
+  $('startBtn').disabled = false;
+};
+$('demoBtn').onclick = () => { mode = 'demo'; $('intro').classList.add('gone'); $('hint').style.opacity = 1; setOrb(); };
+$('orb').onclick = async () => {
+  if(mode === 'demo'){ try{ await startMic(); feat.level = 0; toast('Mikrofón zapnutý. Hovor.'); }catch(e){ micError(e); } setOrb(); return; }
+  if(micOn){ stopMic(); feat.level = 0; feat.voiced = false; toast('Pozastavené'); }
+  else { try{ await startMic(); toast('Počúvam'); }catch(e){ micError(e); } }
+  setOrb();
+};
+let armT = 0;
+$('resetBtn').onclick = () => {
+  const b = $('resetBtn');
+  if(b.classList.contains('armed')){ clearTimeout(armT); b.classList.remove('armed'); resetSculpture(); toast('Nová socha'); return; }
+  b.classList.add('armed'); toast('Ťukni znova pre novú sochu');
+  armT = setTimeout(() => b.classList.remove('armed'), 3000);
+};
+$('saveBtn').onclick = () => {
+  if(segs.count === 0){ toast('Socha je zatiaľ prázdna'); return; }
+  composer.render();
+  const w = canvas.width, h = canvas.height;
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  const g = out.getContext('2d'); g.drawImage(canvas, 0, 0);
+  const u = Math.max(w, h)/1000;
+  g.fillStyle = 'rgba(243,241,255,.92)'; g.font = `800 ${Math.round(26*u)}px Syne, sans-serif`;
+  g.fillText('Hlasová socha', 28*u, h - 52*u);
+  g.fillStyle = 'rgba(169,166,204,.9)'; g.font = `600 ${Math.round(15*u)}px Manrope, sans-serif`;
+  const d = new Date();
+  g.fillText(`${layer} ${layer===1?'vrstva':(layer>=2&&layer<=4?'vrstvy':'vrstiev')} · ${d.toLocaleDateString('sk-SK')}`, 28*u, h - 26*u);
+  out.toBlob(async blob => {
+    if(!blob){ toast('Obrázok sa nepodarilo vytvoriť'); return; }
+    const name = `hlasova-socha-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.png`;
+    const file = new File([blob], name, {type:'image/png'});
+    if(navigator.canShare?.({files:[file]})){
+      try{ await navigator.share({files:[file], title:'Hlasová socha'}); return; }catch(e){ if(e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Obrázok uložený');
+  }, 'image/png');
+};
+
+/* ---------- resize & adaptive quality ---------- */
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  camera.aspect = w/h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false); composer.setSize(w, h);
+  bloom.resolution.set(w/2, h/2);
+}
+addEventListener('resize', resize);
+let fpsAcc = 0, fpsN = 0, fpsChecked = false, fps = 60;
+function setPR(v){ pr = v; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); pMat.uniforms.uPR.value = pr; resize(); }
+
+/* ---------- loop ---------- */
+const clock = new THREE.Clock();
+let hintGone = false;
+function frame(){
+  const dt = Math.min(clock.getDelta(), 1/20);
+  if(mode === 'mic' && micOn && an) analyseMic(dt);
+  else if(mode === 'demo') analyseDemo(dt);
+  else { feat.level = lerp(feat.level, 0, .1); feat.voiced = false; for(let i=0;i<256;i++) feat.wave[i]*=.9; }
+  grow(dt);
+  if(feat.voiced) currentColor(colNow);
+  updateFresh(dt); updateSpores(dt);
+  flush(segs); flush(joints); flush(shards);
+
+  const L = feat.level, t = clock.elapsedTime;
+  heart.scale.setScalar(.8 + L*.35 + Math.sin(t*2)*.04);
+  heart.material.emissive.copy(colNow); heart.material.emissiveIntensity = 1.1 + L*1.6;
+  heartLight.color.copy(colNow); heartLight.intensity = 2 + L*5;
+  bloom.strength = .7 + L*.3;
+  dust.rotation.y += dt*.02;
+  if(!hintGone && layer >= 2){ hintGone = true; $('hint').style.opacity = 0; }
+
+  const idle = performance.now() - userTouchedAt > 5000;
+  controls.autoRotateSpeed = speaking ? .35 : .7;
+  if(idle){
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+    const hw = Math.max(bmax.x-bmin.x, bmax.z-bmin.z)/2, hh = (bmax.y-bmin.y)/2;
+    const want = Math.max(4.2, Math.max(hw/(tanV*camera.aspect), hh/tanV)*1.12 + hw*.6);
+    _o.subVectors(camera.position, controls.target);
+    _o.setLength(lerp(_o.length(), want, 1-Math.exp(-dt/1.4)));
+    camera.position.copy(controls.target).add(_o);
+    controls.target.lerp(_p.copy(center), 1-Math.exp(-dt/2));
+  }
+  controls.update();
+  composer.render();
+  drawRing();
+  root.style.setProperty('--hue', '#' + colNow.getHexString());
+  updateStats();
+
+  if(!fpsChecked){
+    fpsAcc += dt; fpsN++;
+    if(fpsAcc > 3){ fps = fpsN/fpsAcc; fpsChecked = true; if(fps < 40 && pr > 1.1) setPR(Math.max(1, pr*.7)); }
+  }
+  requestAnimationFrame(frame);
+}
+resize();
+setOrb();
+requestAnimationFrame(frame);
+
+window.__socha = { stats: () => ({segs:segs.count, joints:joints.count, shards:shards.count, layer, tips:tips.length, level:feat.level, pitchT:feat.pitchT, mode, micOn, fps, pr, rms:dbg.rms, noise, peak, voiced:feat.voiced, speaking}), demo: () => $('demoBtn').click() };
+</script>
+</body>
+</html>
