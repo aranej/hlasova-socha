@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#07040a">
+<title>Tep · Rezonancia</title>
+<meta name="description" content="Tvoj hlas rozbúcha srdce a krv sa rozlieva telom. Hlasitosť určuje silu úderov, výška tónu kam krv tečie.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2307040a'/%3E%3Cpath d='M32 50C18 40 12 32 12 24a10 10 0 0 1 20-3 10 10 0 0 1 20 3c0 8-6 16-20 26z' fill='%23e3123a'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#07040a;--ink:#fbf1f3;--dim:#b8a7b0;--glass:rgba(40,12,22,.5);--line:rgba(255,255,255,.12);--hue:#e3123a}
+*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overscroll-behavior:none}
+canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,a{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.top{z-index:7;position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));pointer-events:none}
+.mark{font:800 17px/1 Syne,sans-serif;display:flex;align-items:center;gap:10px;pointer-events:auto}
+.back{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.back svg{width:20px;height:20px}
+.stats{font-size:13px;color:var(--dim);text-align:right;line-height:1.3}
+.stats b{color:var(--ink);font:800 26px/1 Syne,sans-serif;display:inline-block;min-width:2.2ch;text-align:right}
+.hint{opacity:0;position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 132px);text-align:center;color:var(--dim);font-size:15px;padding:0 28px;transition:opacity .8s;pointer-events:none;text-shadow:0 1px 12px #000}
+.dock{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);display:flex;align-items:center;gap:22px}
+.side{width:52px;height:52px;border-radius:50%;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:grid;place-items:center;transition:transform .15s,background .2s}
+.side:active{transform:scale(.92)}
+.side svg{width:22px;height:22px}
+.side.armed{background:rgba(227,18,58,.4);border-color:var(--hue)}
+.orb{position:relative;width:92px;height:92px;border-radius:50%;display:grid;place-items:center}
+.orb canvas{position:absolute;inset:-14px;width:120px;height:120px;pointer-events:none}
+.orb span{position:relative;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.3),transparent 60%),var(--hue);display:grid;place-items:center;box-shadow:0 0 30px -4px var(--hue);transition:background .3s,box-shadow .3s,transform .15s}
+.orb:active span{transform:scale(.93)}
+.orb svg{width:26px;height:26px}
+.orb.off span{background:#3a1a26;box-shadow:none}
+.label{position:absolute;top:100%;margin-top:6px;font-size:12px;color:var(--dim);white-space:nowrap;font-style:normal}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:24px max(24px,env(safe-area-inset-left,0px));background:radial-gradient(ellipse at 50% 38%,rgba(70,8,24,.55),rgba(7,4,10,.94) 70%);transition:opacity .7s;z-index:5;overflow:auto}
+.overlay.gone{opacity:0;pointer-events:none}
+.card{max-width:460px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px}
+.card h1{font:800 clamp(56px,16vw,84px)/.95 Syne,sans-serif;letter-spacing:-.03em;background:linear-gradient(170deg,#ffd0d8 0%,#ff3b55 45%,#8e0a22 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card p{color:var(--dim);font-size:17px;max-width:36ch}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;text-align:left;font-size:14px;color:var(--dim);margin:2px 0 6px}
+.legend b{color:var(--ink);font-weight:600}
+.cta{min-height:56px;padding:0 34px;border-radius:999px;background:linear-gradient(100deg,#b30d2f,#ff3b55);font-weight:700;font-size:17px;box-shadow:0 12px 40px -10px #ff3b55}
+.cta:active{transform:scale(.97)}
+.ghost{min-height:44px;padding:0 18px;color:var(--dim);font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.fine{font-size:12.5px;color:#8a7680}
+.err{color:#ffc2cc;font-size:15px;background:rgba(227,18,58,.12);border:1px solid rgba(227,18,58,.4);border-radius:14px;padding:12px 16px;text-align:left}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translate(-50%,-10px);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap;z-index:6}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.loading{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);font-size:14px;z-index:4;pointer-events:none;transition:opacity .5s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div class="loading" id="loading">Pripravujem telo…</div>
+
+<div class="top">
+  <div class="mark"><a class="back" href="./" aria-label="Späť do menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>Tep</div>
+  <div class="stats" id="stats"><b>60</b> úderov/min<br>prekrvenie 0 %</div>
+</div>
+
+<div class="hint" id="hint">Hovor a srdce začne pumpovať krv. Vysoký hlas ju vedie k hlave, hlboký do nôh.</div>
+
+<div class="dock">
+  <button class="side" id="resetBtn" aria-label="Nové telo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+  <button class="orb" id="orb" aria-label="Mikrofón">
+    <canvas id="ring" width="240" height="240"></canvas>
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></span>
+    <em class="label" id="orbLabel">počúvam</em>
+  </button>
+  <button class="side" id="saveBtn" aria-label="Uložiť obrázok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg></button>
+</div>
+
+<div class="overlay" id="intro">
+  <div class="card">
+    <h1>Tep</h1>
+    <p>Tvoj hlas rozbúcha srdce. S každým úderom sa krv rozlieva hlbšie do tela, až kým nedosiahne končeky prstov.</p>
+    <div class="legend">
+      <b>Hlasitosť</b><span>sila úderov a rýchlosť rastu ciev</span>
+      <b>Výška tónu</b><span>kam krv tečie: vysoko k hlave, hlboko do nôh</span>
+      <b>Farba</b><span>od tmavej vínovej po žiarivú šarlátovú</span>
+      <b>Ticho</b><span>srdce sa upokojí, no bije ďalej</span>
+    </div>
+    <div class="err" id="err" hidden></div>
+    <button class="cta" id="startBtn">Začať hovoriť</button>
+    <button class="ghost" id="demoBtn">Pozrieť ukážku bez mikrofónu</button>
+    <p class="fine">Zvuk sa nikam neposiela ani neukladá. Všetko beží v tvojom zariadení.</p>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = id => document.getElementById(id);
+const clamp = (x,a=0,b=1) => Math.min(b,Math.max(a,x));
+const lerp = (a,b,t) => a+(b-a)*t;
+const rnd = (a=0,b=1) => a+Math.random()*(b-a);
+const small = Math.min(innerWidth, innerHeight) < 700;
+
+/* ================= body as a signed distance field ================= */
+const smin = (a,b,k) => { const h = Math.max(k-Math.abs(a-b),0)/k; return Math.min(a,b) - h*h*k*.25; };
+function ell(x,y,z,cx,cy,cz,rx,ry,rz){
+  const X=(x-cx)/rx, Y=(y-cy)/ry, Z=(z-cz)/rz;
+  const k0 = Math.sqrt(X*X+Y*Y+Z*Z), k1 = Math.sqrt(X*X/(rx*rx)+Y*Y/(ry*ry)+Z*Z/(rz*rz));
+  return k1 ? k0*(k0-1)/k1 : -Math.min(rx,ry,rz);
+}
+function cap(x,y,z,ax,ay,az,bx,by,bz,r1,r2){
+  const px=x-ax, py=y-ay, pz=z-az, ux=bx-ax, uy=by-ay, uz=bz-az;
+  const h = clamp((px*ux+py*uy+pz*uz)/(ux*ux+uy*uy+uz*uz));
+  const dx=px-ux*h, dy=py-uy*h, dz=pz-uz*h;
+  return Math.sqrt(dx*dx+dy*dy+dz*dz) - (r1+(r2-r1)*h);
+}
+function body(x,y,z){
+  const ax = Math.abs(x);
+  let d = ell(x,y,z, 0,1.47,.005, .152,.2,.172);
+  d = smin(d, cap(x,y,z, 0,1.27,-.01, 0,1.07,0, .066,.074), .06);
+  let t = ell(x,y,z, 0,.79,0, .29,.31,.165);
+  t = smin(t, ell(x,y,z, 0,.4,.005, .235,.3,.14), .13);
+  t = smin(t, ell(x,y,z, 0,.04,0, .265,.17,.155), .11);
+  t = smin(t, cap(ax,y,z, 0,.985,-.01, .3,.985,-.015, .1,.088), .1);
+  d = smin(d, t, .07);
+  d = smin(d, cap(ax,y,z, .33,.97,-.015, .46,.52,0, .074,.054), .05);
+  d = smin(d, cap(ax,y,z, .46,.52,0, .55,.08,.05, .052,.035), .03);
+  d = smin(d, ell(ax,y,z, .575,-.045,.06, .042,.088,.024), .035);
+  d = smin(d, cap(ax,y,z, .14,-.02,0, .15,-.8,.01, .122,.068), .06);
+  d = smin(d, cap(ax,y,z, .15,-.8,.01, .14,-1.57,-.025, .066,.04), .03);
+  d = smin(d, cap(ax,y,z, .14,-1.6,-.035, .165,-1.69,.13, .044,.03), .035);
+  return d;
+}
+const _g = [0,0,0];
+function grad(x,y,z){
+  const e = .002;
+  const gx = body(x+e,y,z)-body(x-e,y,z), gy = body(x,y+e,z)-body(x,y-e,z), gz = body(x,y,z+e)-body(x,y,z-e);
+  const l = Math.hypot(gx,gy,gz) || 1; _g[0]=gx/l; _g[1]=gy/l; _g[2]=gz/l; return _g;
+}
+const HEART = new THREE.Vector3(.065, .7, .07);
+
+/* sample skin points and interior attractors */
+const NSKIN = small ? 17000 : 26000, NATT = small ? 11000 : 15000;
+const skinP = [], skinN = [], att = [];
+{
+  let guard = 0;
+  while((skinP.length/3 < NSKIN || att.length/3 < NATT) && guard < 3e6){
+    guard++;
+    const x = rnd(-.66,.66), y = rnd(-1.74,1.69), z = rnd(-.3,.3);
+    const d = body(x,y,z);
+    if(d < -.008 && att.length/3 < NATT && Math.random() < .3){
+      const hx=x-HEART.x, hy=y-HEART.y, hz=z-HEART.z;
+      if(hx*hx+hy*hy+hz*hz > .012) att.push(x,y,z);
+    }
+    if(Math.abs(d) < .013 && skinP.length/3 < NSKIN){
+      const g = grad(x,y,z);
+      skinP.push(x-g[0]*d, y-g[1]*d, z-g[2]*d); skinN.push(g[0],g[1],g[2]);
+    }
+  }
+}
+
+/* ================= renderer ================= */
+const canvas = $('stage');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
+let pr = Math.min(devicePixelRatio||1, 1.75);
+renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+{
+  const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(128,170,8,128,240,330);
+  gr.addColorStop(0,'#2c0814'); gr.addColorStop(.42,'#12060d'); gr.addColorStop(1,'#030205');
+  g.fillStyle = gr; g.fillRect(0,0,256,512);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
+}
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+const camera = new THREE.PerspectiveCamera(36, innerWidth/innerHeight, .05, 100);
+camera.position.set(0, .05, 6);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = .06; controls.enablePan = false;
+controls.minDistance = 1.2; controls.maxDistance = 14; controls.target.set(0, -.05, 0);
+let userTouchedAt = -1e9;
+controls.addEventListener('start', () => userTouchedAt = performance.now());
+controls.addEventListener('end', () => userTouchedAt = performance.now());
+scene.add(new THREE.HemisphereLight(0xffd6de, 0x1a0208, .4));
+const key = new THREE.DirectionalLight(0xffffff, .8); key.position.set(2,3,4); scene.add(key);
+const heartLight = new THREE.PointLight(0xff2244, 3, 2.2, 1.6); heartLight.position.copy(HEART); scene.add(heartLight);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth/2, innerHeight/2), .8, .5, .8);
+composer.addPass(bloom); composer.addPass(new OutputPass()); composer.setPixelRatio(pr);
+
+/* shared pulse uniforms */
+const NB = 6;
+const U = {uTime:{value:0}, uBeats:{value:Array.from({length:NB}, () => new THREE.Vector2(-99, 0))}, uSpeed:{value:2.3}, uPR:{value:pr}, uHeart:{value:HEART}};
+let beatSlot = 0;
+
+/* ================= skin hologram ================= */
+{
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(skinP, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(skinN, 3));
+  const m = new THREE.ShaderMaterial({
+    uniforms: U, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader:`uniform float uTime;uniform vec2 uBeats[${NB}];uniform vec3 uHeart;uniform float uPR;varying float vA;varying vec3 vC;
+    void main(){
+      vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;
+      vec3 n=normalize(normalMatrix*normal);vec3 v=normalize(-mv.xyz);float rim=1.-abs(dot(n,v));
+      float d=distance(position,uHeart);float w=0.;
+      for(int k=0;k<${NB};k++){float dt=uTime-uBeats[k].x;float f=dt*1.9-d;w+=uBeats[k].y*exp(-f*f*22.)*step(0.,dt);}
+      w*=exp(-d*.55);
+      vA=.035+pow(rim,3.)*.62+w*.5;
+      vC=mix(vec3(.52,.68,1.),vec3(1.,.28,.38),clamp(w*1.1,0.,1.));
+      gl_PointSize=uPR*(1.6+rim*1.2)*(6./-mv.z);
+    }`,
+    fragmentShader:`varying float vA;varying vec3 vC;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.1,d);if(a<.02)discard;gl_FragColor=vec4(vC*vA*a,1.);}`
+  });
+  const skin = new THREE.Points(g, m); skin.frustumCulled = false; scene.add(skin);
+}
+/* floor glow */
+{
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,60,90,.55)'); gr.addColorStop(.4,'rgba(140,20,50,.18)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0,0,128,128);
+  const t = new THREE.CanvasTexture(c);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.2), new THREE.MeshBasicMaterial({map:t, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending}));
+  floor.rotation.x = -Math.PI/2; floor.position.y = -1.72; scene.add(floor);
+}
+/* drifting motes */
+const pMat = new THREE.ShaderMaterial({
+  uniforms:{uPR:U.uPR},
+  vertexShader:`attribute vec3 aColor;attribute float aSize;attribute float aAlpha;varying vec3 vC;varying float vA;uniform float uPR;
+  void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=aSize*uPR*(420./-mv.z);vC=aColor;vA=aAlpha;}`,
+  fragmentShader:`varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,0.,d);a*=a;if(a<.01)discard;gl_FragColor=vec4(vC*a*vA,1.);}`,
+  transparent:true, depthWrite:false, blending:THREE.AdditiveBlending
+});
+function cloud(n){
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(n),1));
+  g.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n),1).setUsage(THREE.DynamicDrawUsage));
+  const p = new THREE.Points(g, pMat); p.frustumCulled = false; return p;
+}
+const motes = cloud(260); scene.add(motes);
+{
+  const a = motes.geometry.attributes;
+  for(let i=0;i<260;i++){
+    const r = rnd(1.6, 7), th = rnd(0, Math.PI*2);
+    a.position.array.set([Math.cos(th)*r, rnd(-3,3.5), Math.sin(th)*r - 1], i*3);
+    a.aColor.array.set(Math.random() < .5 ? [1,.3,.4] : [.5,.6,1], i*3);
+    a.aSize.array[i] = rnd(.01,.04); a.aAlpha.array[i] = rnd(.1,.4);
+  }
+}
+
+/* ================= heart ================= */
+function heartGeometry(){
+  const g = new THREE.SphereGeometry(1, 64, 48), p = g.attributes.position;
+  const F = (x,y,z) => { const a = x*x + 2.25*y*y + z*z - 1; return a*a*a - x*x*z*z*z - .1125*y*y*z*z*z; };
+  const v = new THREE.Vector3();
+  for(let i=0;i<p.count;i++){
+    v.fromBufferAttribute(p, i);
+    const dx = v.x, dy = v.z, dz = v.y; // heart formula is z-up
+    let lo = 0, hi = 2;
+    for(let k=0;k<26;k++){ const m = (lo+hi)/2; F(dx*m, dy*m, dz*m) < 0 ? lo = m : hi = m; }
+    p.setXYZ(i, v.x*lo, v.y*lo, v.z*lo);
+  }
+  g.computeVertexNormals(); return g;
+}
+const heartMat = new THREE.MeshPhysicalMaterial({color:0x6e0414, emissive:0xff1a3d, emissiveIntensity:.6, roughness:.28, clearcoat:1, clearcoatRoughness:.12, sheen:.6, sheenColor:new THREE.Color(0xff6a80)});
+const heart = new THREE.Mesh(heartGeometry(), heartMat);
+const heartPivot = new THREE.Group(); heartPivot.position.copy(HEART); heartPivot.rotation.set(.15, -.35, .42);
+heart.scale.setScalar(.085); heartPivot.add(heart); scene.add(heartPivot);
+
+/* ================= vessels (space colonization) ================= */
+const MAXN = small ? 12000 : 16000;
+const NXa = new Float32Array(MAXN*3), NPar = new Int32Array(MAXN), NDist = new Float32Array(MAXN), NRad = new Float32Array(MAXN), NVf = new Float32Array(MAXN), NCnt = new Float32Array(MAXN);
+const kids = []; let nN = 0;
+const vesselMat = new THREE.MeshStandardMaterial({color:0xffffff, roughness:.35, metalness:.1, envMapIntensity:.6});
+vesselMat.onBeforeCompile = sh => {
+  Object.assign(sh.uniforms, {uTime:U.uTime, uBeats:U.uBeats, uSpeed:U.uSpeed});
+  sh.vertexShader = 'attribute float aDist;attribute float aBorn;varying float vDist;varying float vBorn;\n' +
+    sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDist=aDist;vBorn=aBorn;');
+  sh.fragmentShader = `uniform float uTime;uniform float uSpeed;uniform vec2 uBeats[${NB}];varying float vDist;varying float vBorn;\n` +
+    sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    float wv=0.;
+    for(int k=0;k<${NB};k++){float dt=uTime-uBeats[k].x;float f=dt*uSpeed-vDist;wv+=uBeats[k].y*exp(-f*f*12.)*step(0.,dt);}
+    wv*=exp(-vDist*.2);
+    float bn=clamp((uTime-vBorn)/1.5,0.,1.);
+    #ifdef USE_COLOR
+    totalEmissiveRadiance+=vColor*(.18+wv*1.25+(1.-bn)*1.3);
+    #endif`);
+};
+const vg = new THREE.CylinderGeometry(1, 1, 1, 7, 1, true);
+const aDist = new THREE.InstancedBufferAttribute(new Float32Array(MAXN), 1).setUsage(THREE.DynamicDrawUsage);
+const aBorn = new THREE.InstancedBufferAttribute(new Float32Array(MAXN), 1).setUsage(THREE.DynamicDrawUsage);
+vg.setAttribute('aDist', aDist); vg.setAttribute('aBorn', aBorn);
+const vessels = new THREE.InstancedMesh(vg, vesselMat, MAXN);
+vessels.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+vessels.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXN*3), 3).setUsage(THREE.DynamicDrawUsage);
+vessels.count = 0; vessels.frustumCulled = false; scene.add(vessels);
+let lo = Infinity, hi = -1;
+function flushVessels(){
+  if(hi < 0) return; const n = hi-lo+1;
+  for(const [a, s] of [[vessels.instanceMatrix,16],[vessels.instanceColor,3],[aDist,1],[aBorn,1]]){ a.clearUpdateRanges(); a.addUpdateRange(lo*s, n*s); a.needsUpdate = true; }
+  lo = Infinity; hi = -1;
+}
+const STOPS = ['#3d0010','#7a0619','#b80d2b','#e8173a','#ff4a4a','#ff8a5c'].map(c => new THREE.Color(c));
+function blood(t, out){ t = clamp(t)*(STOPS.length-1); const i = Math.min(STOPS.length-2, Math.floor(t)); return out.copy(STOPS[i]).lerp(STOPS[i+1], t-i); }
+
+/* node grid + attractor grid */
+const CS = .26, ngrid = new Map(), agrid = new Map();
+const keyOf = (x,y,z) => ((Math.floor(x/CS)+64)*512 + (Math.floor(y/CS)+64))*512 + (Math.floor(z/CS)+64);
+const NATTR = att.length/3, aAlive = new Uint8Array(NATTR); let aliveCount = 0, aliveList = [];
+for(let i=0;i<NATTR;i++){ const k = keyOf(att[i*3],att[i*3+1],att[i*3+2]); (agrid.get(k) || agrid.set(k,[]).get(k)).push(i); }
+const accX = new Float32Array(MAXN), accY = new Float32Array(MAXN), accZ = new Float32Array(MAXN), accN = new Uint16Array(MAXN);
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _d = new THREE.Vector3(), _a = new THREE.Vector3(), _c = new THREE.Color();
+const UP = new THREE.Vector3(0,1,0);
+function addNode(parent, x, y, z, r, col, now, rd = r){
+  const i = nN++;
+  NXa[i*3]=x; NXa[i*3+1]=y; NXa[i*3+2]=z; NPar[i]=parent; NRad[i]=r; kids[i] = [];
+  const k = keyOf(x,y,z); (ngrid.get(k) || ngrid.set(k,[]).get(k)).push(i);
+  if(parent < 0){ NDist[i] = 0; return i; }
+  kids[parent].push(i);
+  const px = NXa[parent*3], py = NXa[parent*3+1], pz = NXa[parent*3+2];
+  _a.set(px,py,pz); _p.set(x,y,z); _d.subVectors(_p,_a); const len = _d.length(); _d.divideScalar(len||1);
+  NDist[i] = NDist[parent] + len;
+  const s = vessels.count++;
+  _q.setFromUnitVectors(UP, _d); _s.set(rd, len*1.12, rd); _a.add(_p).multiplyScalar(.5);
+  vessels.setMatrixAt(s, _m.compose(_a, _q, _s));
+  vessels.instanceColor.setXYZ(s, col.r, col.g, col.b);
+  aDist.array[s] = NDist[i]; aBorn.array[s] = now;
+  if(s < lo) lo = s; if(s > hi) hi = s;
+  return i;
+}
+function killNear(x,y,z){
+  const K2 = .027*.027;
+  const ix = Math.floor(x/CS), iy = Math.floor(y/CS), iz = Math.floor(z/CS);
+  for(let a=-1;a<=1;a++) for(let b=-1;b<=1;b++) for(let c=-1;c<=1;c++){
+    const arr = agrid.get(((ix+a+64)*512 + (iy+b+64))*512 + (iz+c+64)); if(!arr) continue;
+    for(const j of arr){ if(!aAlive[j]) continue; const dx=att[j*3]-x, dy=att[j*3+1]-y, dz=att[j*3+2]-z; if(dx*dx+dy*dy+dz*dz < K2){ aAlive[j]=0; aliveCount--; } }
+  }
+}
+let Dcur = .2; const SEG = .024;
+function scStep(feat, now){
+  if(nN >= MAXN-50 || aliveCount <= 0) return 0;
+  const touched = [], D2 = Dcur*Dcur;
+  if(aliveList.length > aliveCount*1.5 + 50){ let w = 0; for(const j of aliveList) if(aAlive[j]) aliveList[w++] = j; aliveList.length = w; }
+  for(const j of aliveList){
+    if(!aAlive[j]) continue;
+    const ax = att[j*3], ay = att[j*3+1], az = att[j*3+2];
+    const yn = (ay+1.74)/3.43, w = .28 + .72*Math.exp(-((yn-feat.pitchT)*(yn-feat.pitchT))/.07);
+    if(Math.random() > w) continue;
+    const ix = Math.floor(ax/CS), iy = Math.floor(ay/CS), iz = Math.floor(az/CS);
+    const rr = Dcur > CS ? 2 : 1;
+    let best = -1, bd = D2;
+    for(let a=-rr;a<=rr;a++) for(let b=-rr;b<=rr;b++) for(let c=-rr;c<=rr;c++){
+      const arr = ngrid.get(((ix+a+64)*512 + (iy+b+64))*512 + (iz+c+64)); if(!arr) continue;
+      for(const n of arr){ const dx=ax-NXa[n*3], dy=ay-NXa[n*3+1], dz=az-NXa[n*3+2]; const d2 = dx*dx+dy*dy+dz*dz; if(d2 < bd){ bd = d2; best = n; } }
+    }
+    if(best < 0) continue;
+    if(accN[best] === 0) touched.push(best);
+    const inv = 1/Math.sqrt(bd);
+    accX[best] += (ax-NXa[best*3])*inv; accY[best] += (ay-NXa[best*3+1])*inv; accZ[best] += (az-NXa[best*3+2])*inv; accN[best]++;
+  }
+  let added = 0;
+  const col = blood(feat.pitchT*.75 + feat.level*.3, _c);
+  for(const n of touched){
+    let dx = accX[n] + rnd(-.1,.1)*accN[n], dy = accY[n] + rnd(-.1,.1)*accN[n], dz = accZ[n] + rnd(-.1,.1)*accN[n];
+    accX[n] = accY[n] = accZ[n] = 0; accN[n] = 0;
+    const l = Math.hypot(dx,dy,dz) || 1;
+    let x = NXa[n*3] + dx/l*SEG, y = NXa[n*3+1] + dy/l*SEG, z = NXa[n*3+2] + dz/l*SEG;
+    const sd = body(x,y,z);
+    if(sd > -.008){ const g = grad(x,y,z); x -= g[0]*(sd+.012); y -= g[1]*(sd+.012); z -= g[2]*(sd+.012); if(body(x,y,z) > 0) continue; }
+    const first = kids[n].length === 0;
+    if(kids[n].length >= 3) continue;
+    let r = NRad[n] * (first ? .995 : .7);
+    r = Math.max(.0022, r);
+    const rd = .0021 * (.8 + feat.level*.45);
+    NVf[nN] = .8 + feat.level*.45;
+    addNode(n, x, y, z, r, col, now, rd);
+    killNear(x, y, z);
+    added++;
+    if(nN >= MAXN-50) break;
+  }
+  Dcur = added ? .2 : Math.min(Dcur*1.35, .9);
+  return added;
+}
+/* Murray-like radii: a vessel is as thick as the tree it feeds */
+function recomputeRadii(){
+  NCnt.fill(1, 0, nN);
+  for(let i=nN-1;i>0;i--) NCnt[NPar[i]] += NCnt[i];
+  for(let i=1;i<nN;i++){
+    const p = NPar[i], s = i-1;
+    const r = Math.min(.019, .0021*Math.pow(NCnt[i], .43)) * NVf[i];
+    _a.set(NXa[p*3],NXa[p*3+1],NXa[p*3+2]); _p.set(NXa[i*3],NXa[i*3+1],NXa[i*3+2]);
+    _d.subVectors(_p,_a); const len = _d.length(); _d.divideScalar(len||1);
+    _q.setFromUnitVectors(UP, _d); _s.set(r, len*1.12 + r*.6, r); _a.add(_p).multiplyScalar(.5);
+    vessels.setMatrixAt(s, _m.compose(_a, _q, _s));
+  }
+  if(lo > 0) lo = 0; if(hi < nN-2) hi = nN-2;
+}
+function resetVessels(){
+  nN = 0; vessels.count = 0; ngrid.clear(); kids.length = 0; aliveCount = NATTR; aAlive.fill(1); aliveList = Array.from({length:NATTR}, (_, i) => i);
+  accX.fill(0); accY.fill(0); accZ.fill(0); accN.fill(0); Dcur = .2; filledToast = false;
+  addNode(-1, HEART.x, HEART.y+.02, HEART.z, .017, _c, 0);
+}
+
+/* ================= blood cells ================= */
+const NCELL = small ? 380 : 600;
+const cells = cloud(NCELL); scene.add(cells);
+const cCur = new Int32Array(NCELL), cNext = new Int32Array(NCELL), cT = new Float32Array(NCELL), cSp = new Float32Array(NCELL);
+cNext.fill(-1);
+function updateCells(dt, surge, col){
+  const P = cells.geometry.attributes.position.array, A = cells.geometry.attributes.aAlpha.array, C = cells.geometry.attributes.aColor.array, S = cells.geometry.attributes.aSize.array;
+  for(let i=0;i<NCELL;i++){
+    if(cNext[i] < 0){
+      if(nN < 6 || Math.random() > .04 + surge*.3){ A[i] = 0; continue; }
+      cCur[i] = 0; const k0 = kids[0]; if(!k0.length){ A[i]=0; continue; }
+      cNext[i] = k0[(Math.random()*k0.length)|0]; cT[i] = 0; cSp[i] = rnd(.6, 1.3);
+      C[i*3] = col.r*2.4; C[i*3+1] = col.g*2.4; C[i*3+2] = col.b*2.4; S[i] = rnd(.018,.034);
+    }
+    cT[i] += dt*(.35 + surge*2.6)*cSp[i]/SEG;
+    while(cT[i] >= 1 && cNext[i] >= 0){
+      cT[i] -= 1; cCur[i] = cNext[i];
+      const k = kids[cCur[i]];
+      cNext[i] = k && k.length ? k[(Math.random()*k.length)|0] : -1;
+    }
+    if(cNext[i] < 0){ A[i] = 0; continue; }
+    const a = cCur[i], b = cNext[i], t = cT[i];
+    P[i*3] = lerp(NXa[a*3], NXa[b*3], t); P[i*3+1] = lerp(NXa[a*3+1], NXa[b*3+1], t); P[i*3+2] = lerp(NXa[a*3+2], NXa[b*3+2], t);
+    A[i] = .9 * Math.min(1, NDist[b]*3);
+  }
+  const at = cells.geometry.attributes;
+  at.position.needsUpdate = at.aAlpha.needsUpdate = at.aColor.needsUpdate = at.aSize.needsUpdate = true;
+}
+
+/* ================= audio ================= */
+const feat = {raw:0, level:0, slow:0, pitchT:.5, voiced:false, wave:new Float32Array(256)};
+let ac = null, an = null, td = null, stream = null, mode = 'idle', micOn = false;
+let noise = .004, peak = .06, pitchHz = 0, frameN = 0;
+async function startMic(){
+  if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('insecure'), {name:'Insecure'});
+  stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:true, autoGainControl:false}});
+  ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+  if(ac.state === 'suspended') await ac.resume();
+  an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = .5;
+  ac.createMediaStreamSource(stream).connect(an);
+  td = new Float32Array(an.fftSize);
+  mode = 'mic'; micOn = true; wake();
+}
+function stopMic(){ stream?.getTracks().forEach(t => t.stop()); stream = null; micOn = false; }
+function detectPitch(b, sr){
+  const n = b.length, half = n >> 1;
+  let e = 0; for(let i=0;i<half;i++) e += b[i]*b[i];
+  if(e < 1e-5) return [0,0];
+  const lo = Math.floor(sr/900), hi = Math.min(Math.floor(sr/70), half);
+  let maxC = 0; const cs = new Float32Array(hi+2);
+  for(let lag=lo; lag<=hi; lag++){ let c = 0; for(let i=0;i<half;i++) c += b[i]*b[i+lag]; c /= e; cs[lag] = c; if(c > maxC) maxC = c; }
+  if(maxC < .45) return [0, maxC];
+  for(let lag=lo+1; lag<hi; lag++){
+    if(cs[lag] > maxC*.88 && cs[lag] >= cs[lag-1] && cs[lag] >= cs[lag+1]){
+      const a = cs[lag-1], b2 = cs[lag], c = cs[lag+1], den = a - 2*b2 + c;
+      return [sr/(lag + (den ? .5*(a-c)/den : 0)), maxC];
+    }
+  }
+  return [0, maxC];
+}
+function analyseMic(dt){
+  an.getFloatTimeDomainData(td);
+  let s = 0; for(let i=0;i<td.length;i++) s += td[i]*td[i];
+  const rms = Math.sqrt(s/td.length);
+  if(rms < noise) noise = lerp(noise, rms, 1-Math.exp(-dt/.08)); else if(feat.raw < .15) noise = lerp(noise, rms, 1-Math.exp(-dt/6));
+  noise = clamp(noise, .0008, .05);
+  peak = Math.max(rms, peak*Math.exp(-dt/30), noise*6, .03);
+  const gate = noise*2.2 + .002;
+  feat.raw = clamp((rms - gate)/(peak - gate + 1e-4));
+  if((frameN++ & 1) === 0){
+    const [hz, conf] = detectPitch(td, ac.sampleRate);
+    if(hz > 70 && hz < 900 && conf > .5) pitchHz = pitchHz ? lerp(pitchHz, hz, .25) : hz;
+  }
+  if(pitchHz && feat.raw > .05) feat.pitchT = lerp(feat.pitchT, clamp((Math.log2(pitchHz) - Math.log2(85)) / (Math.log2(520) - Math.log2(85))), .1);
+  for(let i=0;i<256;i++) feat.wave[i] = td[i*8];
+}
+let demoN = 0, demoT = 0, demoPhraseEnd = 0, demoGapEnd = 0, demoShout = false, demoBase = .5;
+function analyseDemo(dt){
+  demoT += dt; let raw = 0;
+  if(demoT < demoPhraseEnd){
+    const syl = Math.abs(Math.sin(demoT*Math.PI*4.1)) * (.6 + .4*Math.sin(demoT*1.7));
+    raw = demoShout ? .75 + .25*syl : .2 + .5*syl;
+    feat.pitchT = clamp(demoBase + .12*Math.sin(demoT*1.1));
+  } else if(demoT > demoGapEnd){
+    demoN++; demoPhraseEnd = demoT + rnd(1.8, 3.6); demoGapEnd = demoPhraseEnd + rnd(.8, 1.4);
+    demoShout = demoN % 4 === 0; demoBase = [.85,.15,.5,.95,.05,.6][demoN % 6];
+  }
+  feat.raw = raw;
+  const hz = 110 + feat.pitchT*300;
+  for(let i=0;i<256;i++) feat.wave[i] = Math.sin(i/256*Math.PI*2*hz/40 + demoT*30) * feat.level * .5 * (1 + .3*Math.sin(i*.31));
+}
+
+/* ================= UI ================= */
+const ring = $('ring'), rg = ring.getContext('2d'), root = document.documentElement;
+const colNow = new THREE.Color('#e3123a');
+function drawRing(beatEnv){
+  rg.clearRect(0,0,240,240);
+  const hex = '#' + colNow.getHexString();
+  rg.strokeStyle = hex; rg.lineWidth = 3; rg.lineJoin = 'round'; rg.shadowColor = hex; rg.shadowBlur = 12;
+  rg.beginPath();
+  for(let i=0;i<=256;i++){
+    const a = i/256*Math.PI*2 - Math.PI/2;
+    const r = 78 + beatEnv*7 + feat.wave[i%256]*90*(micOn || mode==='demo' ? 1 : 0);
+    const x = 120 + Math.cos(a)*r, y = 120 + Math.sin(a)*r; i ? rg.lineTo(x,y) : rg.moveTo(x,y);
+  }
+  rg.stroke();
+}
+let toastT = 0;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+let lastStats = '';
+const filled = () => NATTR ? Math.round((1 - aliveCount/NATTR)*100) : 0;
+function updateStats(bpm){
+  const s = `<b>${Math.round(bpm)}</b> úderov/min<br>prekrvenie ${filled()} %`;
+  if(s !== lastStats){ $('stats').innerHTML = s; lastStats = s; }
+}
+function setOrb(){
+  const o = $('orb'), lab = $('orbLabel');
+  if(mode === 'demo'){ o.classList.remove('off'); lab.textContent = 'ukážka · ťukni pre mikrofón'; }
+  else if(micOn){ o.classList.remove('off'); lab.textContent = 'počúvam'; }
+  else { o.classList.add('off'); lab.textContent = 'pozastavené'; }
+}
+async function wake(){ try{ await navigator.wakeLock?.request('screen'); }catch{} }
+document.addEventListener('visibilitychange', () => { if(!document.hidden && micOn){ ac?.resume(); wake(); } });
+function micError(e){
+  const el = $('err'); el.hidden = false;
+  if(e.name === 'NotAllowedError' || e.name === 'SecurityError') el.textContent = 'Mikrofón je zablokovaný. V Chrome ťukni na ikonu vľavo od adresy, otvor Povolenia, zapni Mikrofón a obnov stránku.';
+  else if(e.name === 'NotFoundError') el.textContent = 'Nenašiel som žiadny mikrofón.';
+  else if(e.name === 'Insecure') el.textContent = 'Mikrofón funguje len na zabezpečenej adrese (https).';
+  else el.textContent = 'Mikrofón sa nepodarilo spustiť (' + (e.name||'chyba') + ').';
+  $('intro').classList.remove('gone');
+}
+const begin = () => { $('intro').classList.add('gone'); $('hint').style.opacity = 1; setOrb(); };
+$('startBtn').onclick = async () => { $('startBtn').disabled = true; try{ await startMic(); begin(); }catch(e){ micError(e); } $('startBtn').disabled = false; };
+$('demoBtn').onclick = () => { mode = 'demo'; begin(); };
+$('orb').onclick = async () => {
+  if(mode === 'demo'){ try{ await startMic(); toast('Mikrofón zapnutý. Hovor.'); }catch(e){ micError(e); } setOrb(); return; }
+  if(micOn){ stopMic(); feat.raw = 0; toast('Pozastavené'); }
+  else { try{ await startMic(); toast('Počúvam'); }catch(e){ micError(e); } }
+  setOrb();
+};
+let armT = 0;
+$('resetBtn').onclick = () => {
+  const b = $('resetBtn');
+  if(b.classList.contains('armed')){ clearTimeout(armT); b.classList.remove('armed'); resetVessels(); cNext.fill(-1); toast('Nové telo'); return; }
+  b.classList.add('armed'); toast('Ťukni znova pre nové telo'); armT = setTimeout(() => b.classList.remove('armed'), 3000);
+};
+$('saveBtn').onclick = () => {
+  composer.render();
+  const w = canvas.width, h = canvas.height, out = document.createElement('canvas'); out.width = w; out.height = h;
+  const g = out.getContext('2d'); g.drawImage(canvas, 0, 0);
+  const u = Math.max(w, h)/1000, d = new Date();
+  g.fillStyle = 'rgba(251,241,243,.92)'; g.font = `800 ${Math.round(28*u)}px Syne, sans-serif`; g.fillText('Tep', 28*u, h - 54*u);
+  g.fillStyle = 'rgba(184,167,176,.9)'; g.font = `600 ${Math.round(15*u)}px Manrope, sans-serif`;
+  g.fillText(`prekrvenie ${filled()} % · ${d.toLocaleDateString('sk-SK')}`, 28*u, h - 28*u);
+  out.toBlob(async blob => {
+    if(!blob){ toast('Obrázok sa nepodarilo vytvoriť'); return; }
+    const p2 = n => String(n).padStart(2,'0');
+    const name = `tep-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.png`;
+    const file = new File([blob], name, {type:'image/png'});
+    if(navigator.canShare?.({files:[file]})){ try{ await navigator.share({files:[file], title:'Tep'}); return; }catch(e){ if(e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Obrázok uložený');
+  }, 'image/png');
+};
+
+/* ================= framing ================= */
+let camDist = 6;
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  camera.aspect = w/h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w/2, h/2);
+  const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  camDist = Math.max(1.95/tanV, .8/(tanV*camera.aspect)) * 1.12;
+  controls.target.y = camera.aspect < .8 ? -.2 : -.08;
+}
+addEventListener('resize', resize);
+function setPR(v){ pr = v; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); U.uPR.value = pr; resize(); }
+
+/* ================= heartbeat & loop ================= */
+let lastRadii = 0, bpm = 60, phase = .6, lastBeat = -9, lastStr = .3, prevRaw = 0, scAcc = 0, filledToast = false, hintGone = false, voiceTime = 0;
+function beat(str, now){
+  U.uBeats.value[beatSlot].set(now, str); beatSlot = (beatSlot+1) % NB;
+  lastBeat = now; lastStr = str; phase = 0;
+}
+const clock = new THREE.Clock();
+let fpsAcc = 0, fpsN = 0, fpsChecked = false, fps = 60;
+const _sph = new THREE.Spherical();
+function frame(){
+  const dt = Math.min(clock.getDelta(), 1/20), now = clock.elapsedTime;
+  U.uTime.value = now;
+  if(mode === 'mic' && micOn && an) analyseMic(dt);
+  else if(mode === 'demo') analyseDemo(dt);
+  else { feat.raw = 0; for(let i=0;i<256;i++) feat.wave[i] *= .9; }
+  feat.level = lerp(feat.level, feat.raw, 1-Math.exp(-dt/(feat.raw > feat.level ? .05 : .16)));
+  feat.slow = lerp(feat.slow, feat.level, 1-Math.exp(-dt/1.2));
+  feat.voiced = feat.raw > .06 || feat.level > .12;
+
+  /* heart rhythm */
+  bpm = lerp(bpm, 58 + feat.slow*85, 1-Math.exp(-dt/1.5));
+  phase += dt*bpm/60;
+  if(feat.raw - prevRaw > .3 && now - lastBeat > .38) beat(.6 + feat.level*1.1, now);
+  else if(phase >= 1) beat(.28 + feat.slow*1.1, now);
+  prevRaw = lerp(prevRaw, feat.raw, .5);
+  const ph = now - lastBeat;
+  const e1 = (ph-.02)/.07, e2 = (ph-.24)/.06;
+  const env = Math.exp(-e1*e1) + .55*Math.exp(-e2*e2);
+  heart.scale.setScalar(.085*(1 + env*lastStr*.16));
+  heartMat.emissiveIntensity = .35 + env*lastStr*1.6;
+  heartLight.intensity = 1.2 + env*lastStr*6;
+  bloom.strength = .7 + env*lastStr*.25;
+
+  /* colour & growth */
+  if(feat.voiced){
+    blood(feat.pitchT*.75 + feat.level*.3, colNow); voiceTime += dt;
+    scAcc += dt*(.7 + feat.level*3.2);
+    let it = 0; while(scAcc >= 1 && it < 2){ scStep(feat, now); scAcc -= 1; it++; }
+    if(scAcc > 2) scAcc = 2;
+  }
+  if(now - lastRadii > .8 && nN > 2){ lastRadii = now; recomputeRadii(); }
+  flushVessels();
+  updateCells(dt, Math.exp(-ph*3.5)*lastStr, colNow);
+  motes.rotation.y += dt*.015;
+  if(!hintGone && voiceTime > 12){ hintGone = true; $('hint').style.opacity = 0; }
+  if(!filledToast && filled() >= 99){ filledToast = true; toast('Telo je celé prekrvené'); }
+
+  /* camera: gentle sway when idle */
+  if(performance.now() - userTouchedAt > 5000){
+    _sph.setFromVector3(_d.subVectors(camera.position, controls.target));
+    _sph.theta = lerp(_sph.theta, Math.sin(now*.16)*.62, 1-Math.exp(-dt/1.5));
+    _sph.phi = lerp(_sph.phi, Math.PI/2 - .06, 1-Math.exp(-dt/2));
+    _sph.radius = lerp(_sph.radius, camDist, 1-Math.exp(-dt/1.2));
+    camera.position.copy(controls.target).add(_d.setFromSpherical(_sph));
+  }
+  controls.update();
+  composer.render();
+  drawRing(env*lastStr);
+  root.style.setProperty('--hue', '#' + colNow.getHexString());
+  updateStats(bpm);
+  if(!fpsChecked){ fpsAcc += dt; fpsN++; if(fpsAcc > 3){ fps = fpsN/fpsAcc; fpsChecked = true; if(fps < 40 && pr > 1.1) setPR(Math.max(1, pr*.7)); } }
+  requestAnimationFrame(frame);
+}
+resetVessels(); resize(); setOrb();
+camera.position.set(0, -.05, camDist);
+$('loading').style.opacity = 0;
+requestAnimationFrame(frame);
+window.__tep = { stats: () => ({nodes:nN, vessels:vessels.count, filled:filled(), alive:aliveCount, bpm, level:feat.level, pitchT:feat.pitchT, mode, micOn, fps, pr, skin:skinP.length/3, att:NATTR}) };
+</script>
+</body>
+</html>
