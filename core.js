@@ -30,6 +30,8 @@ const ICON = {
   reset: I('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'),
   replay: I('<path d="M7 5v14l11-7z"/>'),
   video: I('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>'),
+  grid: I('<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>'),
+  close: I('<path d="M6 6l12 12M18 6 6 18"/>'),
   save: I('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/>'),
 };
 
@@ -56,11 +58,17 @@ export function createApp(M){
       <p class="cal-note" id="calNote">Nastavujem citlivosť mikrofónu podľa tvojho hlasu a miestnosti.</p>
       <div class="actions" id="calAct" hidden><button class="primary" id="calRetry">Skúsiť znova</button><button class="link" id="calSkip">Preskočiť</button></div>
     </div></div>
+    ${M.gallery ? `<div class="sheet" id="gallery" hidden><div class="sheet-in">
+      <h3>Zbierka</h3><p class="fine" id="galNote">Uložené sú len na tomto zariadení.</p><div class="gal" id="galGrid"></div>
+      <div class="actions"><button class="primary" id="galSave">Uložiť túto do zbierky</button><button class="link" id="galClose">Zavrieť</button></div>
+    </div></div>` : ''}
     <div class="sheet" id="profile" hidden><div class="sheet-in">
       <h3>Tvoj hlas</h3><dl class="key" id="profKey"></dl>
       <p class="fine">Počíta sa len z toho, čo zaznelo v tejto ${M.noun || 'relácii'}. Zvuk sa nikde neukladá, iba čísla.</p>
       <div class="actions"><button class="link" id="profClose">Zavrieť</button></div>
     </div></div>`);
+
+  if(M.gallery){ const t = document.querySelector('.hud-top .title'); t?.insertAdjacentHTML('afterend', `<button class="icon gal-btn" id="galBtn" aria-label="Zbierka" title="Zbierka">${ICON.grid}</button>`); }
 
   /* ---------- state ---------- */
   const feat = { raw:0, level:0, slow:0, pitchT:.45, pitchHz:0, bright:.4, flux:0, voiced:false, wave:new Float32Array(256), spec:new Float32Array(NSPEC) };
@@ -389,25 +397,75 @@ export function createApp(M){
     recorder.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
     recorder.onstop = () => {
       clearInterval(vIv); $('videoBtn').classList.remove('rec'); $('videoLbl').textContent = '';
+      M.videoEnd?.();
       const mt = recorder.mimeType || type || 'video/webm'; recorder = null;
       shareOrDownload(new Blob(chunks, {type:mt.split(';')[0]}), `${M.fileBase}-${stamp()}.${mt.includes('mp4') ? 'mp4' : 'webm'}`, M.title);
     };
+    M.videoStart?.();
     recorder.start(250); vEnd = performance.now() + 10000; $('videoBtn').classList.add('rec');
     const upd = () => { const s = Math.ceil((vEnd - performance.now()) / 1000); $('videoLbl').textContent = s + ' s'; if(s <= 0 && recorder?.state === 'recording') recorder.stop(); };
     upd(); vIv = setInterval(upd, 200);
     toast('Nahrávam 10 s, ťukni znova pre stop');
   };
 
-  /* ---------- boot: restore or fresh ---------- */
+  /* ---------- sessions: restore, gallery ---------- */
+  function loadSession(sd, u8){
+    replayIt = null; flushSilence();
+    rec = new Uint8Array(Math.max(8192, u8.length * 2)); rec.set(u8); recN = u8.length; silentRun = 0;
+    hist.fill(0); vSteps = 0; maxRaw = 0; feat.level = feat.slow = feat.raw = 0; feat.voiced = false; feat.pitchT = .45; feat.bright = .4;
+    seed = sd; M.reset(seed); restoreTotal = Math.max(1, countSteps(rec, recN)); restoreDone = 0;
+    restoreIt = decode(rec.slice(0, recN), recN); dirty = true;
+  }
   const saved = deterministic ? store.get(KEY) : null;
   if(saved?.v === 2 && saved.data){
     try{
-      const u8 = unb64(saved.data); rec = new Uint8Array(Math.max(8192, u8.length * 2)); rec.set(u8); recN = u8.length; seed = saved.seed;
-      M.reset(seed); restoreTotal = Math.max(1, countSteps(rec, recN)); restoreDone = 0;
-      restoreIt = decode(rec.slice(0, recN), recN);
+      loadSession(saved.seed, unb64(saved.data)); dirty = false;
       const note = $('resume'); if(note){ note.hidden = false; note.textContent = `Pokračuješ v rozpracovanej ${M.noun || 'práci'}. Nanovo začneš ikonou vľavo dole.`; }
-    }catch{ resetState(seed); }
+    }catch{ restoreIt = null; resetState(seed); }
   } else resetState(seed);
+
+  if(M.gallery){
+    const GK = 'rez-gal-' + M.id, list = () => store.get(GK) || [];
+    const thumb = () => {
+      M.renderNow(); const c = M.canvas, w = 300, h = Math.round(w * 4 / 3), o = document.createElement('canvas'); o.width = w; o.height = h;
+      const sc = Math.max(w / c.width, h / c.height), sw = w / sc, sh = h / sc;
+      o.getContext('2d').drawImage(c, (c.width - sw) / 2, (c.height - sh) / 2, sw, sh, 0, 0, w, h);
+      return o.toDataURL('image/jpeg', .72);
+    };
+    function render(){
+      const g = $('galGrid'), items = list(); g.textContent = '';
+      $('galNote').textContent = items.length ? `${items.length} ${items.length === 1 ? 'uložená' : items.length < 5 ? 'uložené' : 'uložených'}, len na tomto zariadení. Ťukni na náhľad a otvor ju.` : 'Zatiaľ prázdne. Ulož sem sochu, ktorá sa ti páči.';
+      for(const it of items){
+        const b = document.createElement('div'); b.className = 'gi';
+        const open = document.createElement('button'); open.className = 'gi-open'; open.setAttribute('aria-label', 'Otvoriť ' + it.cap);
+        const img = document.createElement('img'); img.src = it.thumb; img.alt = ''; open.appendChild(img);
+        const cap = document.createElement('span'); cap.textContent = `${it.cap} · ${new Date(it.t).toLocaleDateString('sk-SK')}`; open.appendChild(cap);
+        const del = document.createElement('button'); del.className = 'gi-del'; del.innerHTML = ICON.close; del.setAttribute('aria-label', 'Vymazať');
+        open.onclick = () => {
+          if(!b.classList.contains('armed')){ g.querySelectorAll('.armed').forEach(x => x.classList.remove('armed')); b.classList.add('armed'); toast('Ťukni znova a otvor ju. Aktuálna sa nahradí.'); return; }
+          loadSession(it.seed, unb64(it.data)); $('gallery').hidden = true; save(); toast('Otváram zo zbierky');
+        };
+        del.onclick = () => {
+          if(!b.classList.contains('del-armed')){ b.classList.add('del-armed'); toast('Ťukni znova a vymažeš ju'); return; }
+          store.set(GK, list().filter(x => x.id !== it.id)); render();
+        };
+        b.append(open, del); g.appendChild(b);
+      }
+    }
+    $('galBtn').onclick = () => { render(); $('gallery').hidden = false; };
+    $('galClose').onclick = () => { $('gallery').hidden = true; };
+    $('gallery').onclick = e => { if(e.target.id === 'gallery') $('gallery').hidden = true; };
+    $('galSave').onclick = () => {
+      if(restoreIt){ toast('Počkaj, kým sa obnoví'); return; }
+      flushSilence();
+      if(recN === 0 || M.isEmpty?.()){ toast('Zatiaľ nie je čo uložiť'); return; }
+      const items = list();
+      if(items.length >= 16){ toast('Zbierka je plná, najprv niečo vymaž'); return; }
+      items.unshift({id:Date.now(), t:Date.now(), seed, data:b64(rec.subarray(0, recN)), thumb:thumb(), cap:M.caption?.() || M.title});
+      if(!store.set(GK, items)){ toast('Na zariadení už nie je miesto'); return; }
+      render(); toast('Uložené do zbierky');
+    };
+  }
   updateOrb();
   { const q = new URLSearchParams(location.search);
     if(q.has('clean')) document.body.classList.add('clean');
