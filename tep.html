@@ -25,14 +25,7 @@
 
 <p class="hint" id="hint">Hovor a srdce začne pumpovať. Vysoký hlas vedie krv k hlave, hlboký do nôh.</p>
 
-<footer class="hud-bottom">
-  <canvas class="scope" id="scope"></canvas>
-  <div class="controls">
-    <button class="ctl" id="resetBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Nové telo</button>
-    <button class="ctl mic" id="orb"><span class="dot" id="dot"></span><span id="orbLabel">Počúvam</span></button>
-    <button class="ctl" id="saveBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>Uložiť</button>
-  </div>
-</footer>
+<footer class="hud-bottom" id="hud"></footer>
 
 <section class="intro" id="intro"><div class="intro-in">
   <h1>Tep</h1>
@@ -43,11 +36,12 @@
     <dt>Farba krvi</dt><dd>od vínovej po šarlátovú</dd>
     <dt>Ticho</dt><dd>srdce sa upokojí, ale bije ďalej</dd>
   </dl>
+  <p class="resume" id="resume" hidden></p>
   <div class="err" id="err" hidden></div>
-  <div class="actions"><button class="primary" id="startBtn">Začať hovoriť</button><button class="link" id="demoBtn">Ukážka bez mikrofónu</button></div>
+  <div class="actions"><button class="primary" id="startBtn">Začať hovoriť</button><button class="link" id="demoBtn">Ukážka bez mikrofónu</button><button class="link" id="calBtn">Nastaviť citlivosť</button></div>
   <p class="fine">Zvuk sa nikam neposiela ani neukladá. Všetko beží v tvojom zariadení.</p>
 </div></section>
-<div class="toast" id="toast"></div>
+
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -60,11 +54,14 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {createApp, seeded, STEP} from './core.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (x,a=0,b=1) => Math.min(b,Math.max(a,x));
 const lerp = (a,b,t) => a+(b-a)*t;
 const rnd = (a=0,b=1) => a+Math.random()*(b-a);
+let sr = seeded(1), feat = null, app = null;
+const srnd = (a=0,b=1) => a+sr()*(b-a);
 const small = Math.min(innerWidth, innerHeight) < 700;
 
 /* ================= body as a signed distance field ================= */
@@ -150,19 +147,19 @@ const HEART = new THREE.Vector3(.052, .8, .035);
 const NSKIN = small ? 6000 : 9000, NATT = small ? 11000 : 15000;
 const skinP = [], skinN = [], att = [];
 {
+  const ar = seeded(20261217), arnd = (a,b) => a+ar()*(b-a);
   let guard = 0;
-  while((skinP.length/3 < NSKIN || att.length/3 < NATT) && guard < 3e6){
+  while(att.length/3 < NATT && guard < 2e6){
+    guard++;
+    const x = arnd(-.62,.62), y = arnd(-1.7,1.67), z = arnd(-.26,.26);
+    if(body(x,y,z) < -.008){ const hx=x-HEART.x, hy=y-HEART.y, hz=z-HEART.z; if(hx*hx+hy*hy+hz*hz > .01) att.push(x,y,z); }
+  }
+  guard = 0;
+  while(skinP.length/3 < NSKIN && guard < 2e6){
     guard++;
     const x = rnd(-.62,.62), y = rnd(-1.7,1.67), z = rnd(-.26,.26);
     const d = body(x,y,z);
-    if(d < -.008 && att.length/3 < NATT && Math.random() < .3){
-      const hx=x-HEART.x, hy=y-HEART.y, hz=z-HEART.z;
-      if(hx*hx+hy*hy+hz*hz > .01) att.push(x,y,z);
-    }
-    if(Math.abs(d) < .008 && skinP.length/3 < NSKIN && Math.random() < .5){
-      const g = grad(x,y,z);
-      skinP.push(x-g[0]*d, y-g[1]*d, z-g[2]*d); skinN.push(g[0],g[1],g[2]);
-    }
+    if(Math.abs(d) < .008){ const g = grad(x,y,z); skinP.push(x-g[0]*d, y-g[1]*d, z-g[2]*d); skinN.push(g[0],g[1],g[2]); }
   }
 }
 /* contour slices (marching squares), like a medical scan */
@@ -399,7 +396,7 @@ function scStep(feat, now){
     if(!aAlive[j]) continue;
     const ax = att[j*3], ay = att[j*3+1], az = att[j*3+2];
     const yn = (ay+1.74)/3.43, w = .28 + .72*Math.exp(-((yn-feat.pitchT)*(yn-feat.pitchT))/.07);
-    if(Math.random() > w) continue;
+    if(sr() > w) continue;
     const ix = Math.floor(ax/CS), iy = Math.floor(ay/CS), iz = Math.floor(az/CS);
     const rr = Dcur > CS ? 2 : 1;
     let best = -1, bd = D2;
@@ -415,7 +412,7 @@ function scStep(feat, now){
   let added = 0;
   const col = blood(feat.pitchT*.75 + feat.level*.3, _c);
   for(const n of touched){
-    let dx = accX[n] + rnd(-.1,.1)*accN[n], dy = accY[n] + rnd(-.1,.1)*accN[n], dz = accZ[n] + rnd(-.1,.1)*accN[n];
+    let dx = accX[n] + srnd(-.1,.1)*accN[n], dy = accY[n] + srnd(-.1,.1)*accN[n], dz = accZ[n] + srnd(-.1,.1)*accN[n];
     accX[n] = accY[n] = accZ[n] = 0; accN[n] = 0;
     const l = Math.hypot(dx,dy,dz) || 1;
     let x = NXa[n*3] + dx/l*SEG, y = NXa[n*3+1] + dy/l*SEG, z = NXa[n*3+2] + dz/l*SEG;
@@ -449,7 +446,8 @@ function recomputeRadii(){
   }
   if(lo > 0) lo = 0; if(hi < nN-2) hi = nN-2;
 }
-function resetVessels(){
+function resetVessels(seed){
+  sr = seeded(seed); scAcc = 0; voiceTime = 0; colNow.set('#d8203a'); cNext.fill(-1);
   nN = 0; vessels.count = 0; ngrid.clear(); kids.length = 0; aliveCount = NATTR; aAlive.fill(1); aliveList = Array.from({length:NATTR}, (_, i) => i);
   accX.fill(0); accY.fill(0); accZ.fill(0); accN.fill(0); Dcur = .2; filledToast = false;
   addNode(-1, HEART.x, HEART.y+.02, HEART.z, .017, _c, 0);
@@ -484,143 +482,21 @@ function updateCells(dt, surge, col){
   at.position.needsUpdate = at.aAlpha.needsUpdate = at.aColor.needsUpdate = at.aSize.needsUpdate = true;
 }
 
-/* ================= audio ================= */
-const feat = {raw:0, level:0, slow:0, pitchT:.5, voiced:false, wave:new Float32Array(256)};
-let ac = null, an = null, td = null, stream = null, mode = 'idle', micOn = false;
-let noise = .004, peak = .06, pitchHz = 0, frameN = 0;
-async function startMic(){
-  if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('insecure'), {name:'Insecure'});
-  stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:true, autoGainControl:false}});
-  ac = ac || new (window.AudioContext||window.webkitAudioContext)();
-  if(ac.state === 'suspended') await ac.resume();
-  an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = .5;
-  ac.createMediaStreamSource(stream).connect(an);
-  td = new Float32Array(an.fftSize);
-  mode = 'mic'; micOn = true; wake();
-}
-function stopMic(){ stream?.getTracks().forEach(t => t.stop()); stream = null; micOn = false; }
-function detectPitch(b, sr){
-  const n = b.length, half = n >> 1;
-  let e = 0; for(let i=0;i<half;i++) e += b[i]*b[i];
-  if(e < 1e-5) return [0,0];
-  const lo = Math.floor(sr/900), hi = Math.min(Math.floor(sr/70), half);
-  let maxC = 0; const cs = new Float32Array(hi+2);
-  for(let lag=lo; lag<=hi; lag++){ let c = 0; for(let i=0;i<half;i++) c += b[i]*b[i+lag]; c /= e; cs[lag] = c; if(c > maxC) maxC = c; }
-  if(maxC < .45) return [0, maxC];
-  for(let lag=lo+1; lag<hi; lag++){
-    if(cs[lag] > maxC*.88 && cs[lag] >= cs[lag-1] && cs[lag] >= cs[lag+1]){
-      const a = cs[lag-1], b2 = cs[lag], c = cs[lag+1], den = a - 2*b2 + c;
-      return [sr/(lag + (den ? .5*(a-c)/den : 0)), maxC];
-    }
-  }
-  return [0, maxC];
-}
-function analyseMic(dt){
-  an.getFloatTimeDomainData(td);
-  let s = 0; for(let i=0;i<td.length;i++) s += td[i]*td[i];
-  const rms = Math.sqrt(s/td.length);
-  if(rms < noise) noise = lerp(noise, rms, 1-Math.exp(-dt/.08)); else if(feat.raw < .15) noise = lerp(noise, rms, 1-Math.exp(-dt/6));
-  noise = clamp(noise, .0008, .05);
-  peak = Math.max(rms, peak*Math.exp(-dt/30), noise*6, .03);
-  const gate = noise*2.2 + .002;
-  feat.raw = clamp((rms - gate)/(peak - gate + 1e-4));
-  if((frameN++ & 1) === 0){
-    const [hz, conf] = detectPitch(td, ac.sampleRate);
-    if(hz > 70 && hz < 900 && conf > .5) pitchHz = pitchHz ? lerp(pitchHz, hz, .25) : hz;
-  }
-  if(pitchHz && feat.raw > .05) feat.pitchT = lerp(feat.pitchT, clamp((Math.log2(pitchHz) - Math.log2(85)) / (Math.log2(520) - Math.log2(85))), .1);
-  for(let i=0;i<256;i++) feat.wave[i] = td[i*8];
-}
-let demoN = 0, demoT = 0, demoPhraseEnd = 0, demoGapEnd = 0, demoShout = false, demoBase = .5;
-function analyseDemo(dt){
-  demoT += dt; let raw = 0;
-  if(demoT < demoPhraseEnd){
-    const syl = Math.abs(Math.sin(demoT*Math.PI*4.1)) * (.6 + .4*Math.sin(demoT*1.7));
-    raw = demoShout ? .75 + .25*syl : .2 + .5*syl;
-    feat.pitchT = clamp(demoBase + .12*Math.sin(demoT*1.1));
-  } else if(demoT > demoGapEnd){
-    demoN++; demoPhraseEnd = demoT + rnd(1.8, 3.6); demoGapEnd = demoPhraseEnd + rnd(.8, 1.4);
-    demoShout = demoN % 4 === 0; demoBase = [.85,.15,.5,.95,.05,.6][demoN % 6];
-  }
-  feat.raw = raw;
-  const hz = 110 + feat.pitchT*300;
-  for(let i=0;i<256;i++) feat.wave[i] = Math.sin(i/256*Math.PI*2*hz/40 + demoT*30) * feat.level * .5 * (1 + .3*Math.sin(i*.31));
-}
-
-/* ================= UI ================= */
-const scope = $('scope'), sg = scope.getContext('2d'), root = document.documentElement;
+/* ================= stats ================= */
 const colNow = new THREE.Color('#d8203a');
-function drawScope(boost){
-  const w = scope.clientWidth, h = scope.clientHeight, dpr = Math.min(devicePixelRatio||1, 2);
-  if(scope.width !== Math.round(w*dpr)){ scope.width = Math.round(w*dpr); scope.height = Math.round(h*dpr); }
-  sg.setTransform(dpr,0,0,dpr,0,0); sg.clearRect(0,0,w,h);
-  const live = micOn || mode === 'demo';
-  sg.strokeStyle = live ? '#' + colNow.getHexString() : 'rgba(236,235,230,.22)';
-  sg.lineWidth = 1.25; sg.lineJoin = 'round'; sg.beginPath();
-  for(let i=0;i<256;i++){
-    const x = i/255*w, taper = Math.sin(Math.PI*i/255);
-    const y = h/2 - clamp((live ? feat.wave[i] : 0)*h*1.15*(1+boost*.4)*taper, -h/2+1, h/2-1);
-    i ? sg.lineTo(x,y) : sg.moveTo(x,y);
-  }
-  sg.stroke();
-}
-let toastT = 0;
-function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
 let lastStats = '';
 const filled = () => NATTR ? Math.round((1 - aliveCount/NATTR)*100) : 0;
 function updateStats(bpm){
   const n = String(Math.round(bpm)), sub = `prekrvenie ${filled()} %`;
   if(n + sub !== lastStats){ $('num').textContent = n; $('sub').textContent = sub; lastStats = n + sub; }
 }
-function setOrb(){
-  const o = $('orb'), lab = $('orbLabel');
-  if(mode === 'demo'){ o.classList.remove('off'); lab.textContent = 'Zapnúť mikrofón'; }
-  else if(micOn){ o.classList.remove('off'); lab.textContent = 'Počúvam'; }
-  else { o.classList.add('off'); lab.textContent = 'Pozastavené'; }
+function tepStep(f, ctx){
+  if(!f.voiced) return;
+  voiceTime += STEP;
+  scAcc += STEP*(.7 + f.level*3.2);
+  let it = 0; while(scAcc >= 1 && it < 2){ scStep(f, ctx.fast ? -10 : clock.elapsedTime); scAcc -= 1; it++; }
+  if(scAcc > 2) scAcc = 2;
 }
-async function wake(){ try{ await navigator.wakeLock?.request('screen'); }catch{} }
-document.addEventListener('visibilitychange', () => { if(!document.hidden && micOn){ ac?.resume(); wake(); } });
-function micError(e){
-  const el = $('err'); el.hidden = false;
-  if(e.name === 'NotAllowedError' || e.name === 'SecurityError') el.textContent = 'Mikrofón je zablokovaný. V Chrome ťukni na ikonu vľavo od adresy, otvor Povolenia, zapni Mikrofón a obnov stránku.';
-  else if(e.name === 'NotFoundError') el.textContent = 'Nenašiel som žiadny mikrofón.';
-  else if(e.name === 'Insecure') el.textContent = 'Mikrofón funguje len na zabezpečenej adrese (https).';
-  else el.textContent = 'Mikrofón sa nepodarilo spustiť (' + (e.name||'chyba') + ').';
-  $('intro').classList.remove('gone');
-}
-const begin = () => { $('intro').classList.add('gone'); $('hint').style.opacity = 1; setOrb(); };
-$('startBtn').onclick = async () => { $('startBtn').disabled = true; try{ await startMic(); begin(); }catch(e){ micError(e); } $('startBtn').disabled = false; };
-$('demoBtn').onclick = () => { mode = 'demo'; begin(); };
-$('orb').onclick = async () => {
-  if(mode === 'demo'){ try{ await startMic(); toast('Mikrofón zapnutý. Hovor.'); }catch(e){ micError(e); } setOrb(); return; }
-  if(micOn){ stopMic(); feat.raw = 0; toast('Pozastavené'); }
-  else { try{ await startMic(); toast('Počúvam'); }catch(e){ micError(e); } }
-  setOrb();
-};
-let armT = 0;
-$('resetBtn').onclick = () => {
-  const b = $('resetBtn');
-  if(b.classList.contains('armed')){ clearTimeout(armT); b.classList.remove('armed'); resetVessels(); cNext.fill(-1); toast('Nové telo'); return; }
-  b.classList.add('armed'); toast('Ťukni znova pre nové telo'); armT = setTimeout(() => b.classList.remove('armed'), 3000);
-};
-$('saveBtn').onclick = () => {
-  composer.render();
-  const w = canvas.width, h = canvas.height, out = document.createElement('canvas'); out.width = w; out.height = h;
-  const g = out.getContext('2d'); g.drawImage(canvas, 0, 0);
-  const u = Math.max(w, h)/1000, d = new Date();
-  g.fillStyle = 'rgba(236,235,230,.95)'; g.font = `400 ${Math.round(40*u)}px "Instrument Serif", Georgia, serif`; g.fillText('Tep', 28*u, h - 56*u);
-  g.fillStyle = 'rgba(141,139,132,.95)'; g.font = `400 ${Math.round(14*u)}px Geist, system-ui, sans-serif`;
-  g.fillText(`prekrvenie ${filled()} % · ${d.toLocaleDateString('sk-SK')}`, 28*u, h - 28*u);
-  out.toBlob(async blob => {
-    if(!blob){ toast('Obrázok sa nepodarilo vytvoriť'); return; }
-    const p2 = n => String(n).padStart(2,'0');
-    const name = `tep-${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.png`;
-    const file = new File([blob], name, {type:'image/png'});
-    if(navigator.canShare?.({files:[file]})){ try{ await navigator.share({files:[file], title:'Tep'}); return; }catch(e){ if(e.name === 'AbortError') return; } }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Obrázok uložený');
-  }, 'image/png');
-};
 
 /* ================= framing ================= */
 let camDist = 6;
@@ -640,6 +516,7 @@ let lastRadii = 0, bpm = 60, phase = .6, lastBeat = -9, lastStr = .3, prevRaw = 
 function beat(str, now){
   U.uBeats.value[beatSlot].set(now, str); beatSlot = (beatSlot+1) % NB;
   lastBeat = now; lastStr = str; phase = 0;
+  if(feat.level > .1) app.vibrate(str > .8 ? 24 : 14);
 }
 const clock = new THREE.Clock();
 let fpsAcc = 0, fpsN = 0, fpsChecked = false, fps = 60;
@@ -647,12 +524,7 @@ const _sph = new THREE.Spherical();
 function frame(){
   const dt = Math.min(clock.getDelta(), 1/20), now = clock.elapsedTime;
   U.uTime.value = now;
-  if(mode === 'mic' && micOn && an) analyseMic(dt);
-  else if(mode === 'demo') analyseDemo(dt);
-  else { feat.raw = 0; for(let i=0;i<256;i++) feat.wave[i] *= .9; }
-  feat.level = lerp(feat.level, feat.raw, 1-Math.exp(-dt/(feat.raw > feat.level ? .05 : .16)));
-  feat.slow = lerp(feat.slow, feat.level, 1-Math.exp(-dt/1.2));
-  feat.voiced = feat.raw > .06 || feat.level > .12;
+  app.tick(dt);
 
   /* heart rhythm */
   bpm = lerp(bpm, 58 + feat.slow*85, 1-Math.exp(-dt/1.5));
@@ -669,18 +541,13 @@ function frame(){
   bloom.strength = .6 + env*lastStr*.15;
 
   /* colour & growth */
-  if(feat.voiced){
-    blood(feat.pitchT*.75 + feat.level*.3, colNow); voiceTime += dt;
-    scAcc += dt*(.7 + feat.level*3.2);
-    let it = 0; while(scAcc >= 1 && it < 2){ scStep(feat, now); scAcc -= 1; it++; }
-    if(scAcc > 2) scAcc = 2;
-  }
+  if(feat.voiced) blood(feat.pitchT*.75 + feat.level*.3, colNow);
   if(now - lastRadii > .8 && nN > 2){ lastRadii = now; recomputeRadii(); }
   flushVessels();
   updateCells(dt, Math.exp(-ph*3.5)*lastStr, colNow);
   motes.rotation.y += dt*.015;
   if(!hintGone && voiceTime > 12){ hintGone = true; $('hint').style.opacity = 0; }
-  if(!filledToast && filled() >= 99){ filledToast = true; toast('Telo je celé prekrvené'); }
+  if(!filledToast && filled() >= 99 && !app.restoring){ filledToast = true; app.toast('Telo je celé prekrvené'); }
 
   /* camera: gentle sway when idle */
   if(performance.now() - userTouchedAt > 5000){
@@ -692,22 +559,28 @@ function frame(){
   }
   controls.update();
   composer.render();
-  drawScope(env*lastStr);
-  $('dot').style.transform = `scale(${1 + feat.level*.9})`;
   U.uScan.value = -1.9 + ((now*.085) % 1)*3.9;
-  root.style.setProperty('--accent', '#' + colNow.getHexString());
+  app.draw('#' + colNow.getHexString());
   updateStats(bpm);
   if(!fpsChecked){ fpsAcc += dt; fpsN++; if(fpsAcc > 3){ fps = fpsN/fpsAcc; fpsChecked = true; if(fps < 40 && pr > 1.1) setPR(Math.max(1, pr*.7)); } }
   requestAnimationFrame(frame);
 }
-resetVessels(); resize(); setOrb();
+app = createApp({
+  id:'tep', title:'Tep', fileBase:'tep', noun:'práci', resetMsg:'Nové telo', deterministic:true,
+  canvas, renderNow: () => composer.render(),
+  reset: seed => resetVessels(seed),
+  step: (f, ctx) => tepStep(f, ctx),
+  restored: () => { if(nN > 2) recomputeRadii(); filledToast = filled() >= 99; },
+  isEmpty: () => false,
+  caption: () => `prekrvenie ${filled()} %`,
+});
+feat = app.feat;
+resize();
 camera.position.set(0, -.05, camDist);
 $('loading').style.opacity = 0;
 requestAnimationFrame(frame);
-{ const q = new URLSearchParams(location.search);
-  if(q.has('clean')) document.body.classList.add('clean');
-  if(q.has('demo')) $('demoBtn').click(); }
-window.__tep = { stats: () => ({nodes:nN, vessels:vessels.count, filled:filled(), alive:aliveCount, bpm, level:feat.level, pitchT:feat.pitchT, mode, micOn, fps, pr, skin:skinP.length/3, att:NATTR}) };
+window.__tep = { app: () => app, fingerprint: () => { let h = 0; for(let i=0;i<nN*3;i+=5) h = (h*31 + Math.round(NXa[i]*1e4))|0; return [nN, aliveCount, h]; },
+  stats: () => ({nodes:nN, vessels:vessels.count, filled:filled(), alive:aliveCount, bpm, level:feat.level, pitchT:feat.pitchT, fps, pr, skin:skinP.length/3, att:NATTR, ...app.debug()}) };
 </script>
 </body>
 </html>
