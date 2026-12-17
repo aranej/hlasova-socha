@@ -178,9 +178,11 @@ function frame(){
   const A = feat.level;
   // pick the mode from pitch, with hysteresis so speech does not flicker
   if(feat.voiced && app.hz > 0){
-    const want = START + clamp(Math.round(feat.pitchT * (SEMIS - 1)), 0, SEMIS - 1);
+    // deadband of most of a semitone around the current pattern, so vibrato does not flip it
+    const u = feat.pitchT * (SEMIS - 1), base = (mix < 1 ? nxt : cur) - START;
+    const want = Math.abs(u - base) > .85 ? START + clamp(Math.round(u), 0, SEMIS - 1) : START + base;
     if(want !== cand){ cand = want; candT = 0; } else candT += dt;
-    if(cand !== nxt && candT > .28 && mix >= 1){ nxt = cand; mix = 0; kick = .25; }
+    if(cand !== nxt && candT > .35 && mix >= 1){ nxt = cand; mix = 0; kick = .25; }
   }
   if(mix < 1){ mix = Math.min(1, mix + dt / .55); if(mix >= 1) cur = nxt; }
   kick *= Math.exp(-dt * 3);
