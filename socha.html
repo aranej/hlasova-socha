@@ -147,7 +147,7 @@ const mirJoint = enhance(new THREE.MeshStandardMaterial({color:0x303030, roughne
 const mirShard = enhance(new THREE.MeshStandardMaterial({color:0x303030, roughness:.4, flatShading:true}), {base:.1});
 
 /* ================= instanced sculpture ================= */
-const MAX_SEG = 16000, MAX_JOINT = 4200, MAX_SHARD = 3000;
+const MAX_SEG = 22000, MAX_JOINT = 5000, MAX_SHARD = 3000;
 function inst(geo, mat, max, extra){
   for(const [n, sz] of extra) geo.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(max*sz), sz).setUsage(THREE.DynamicDrawUsage));
   const m = new THREE.InstancedMesh(geo, mat, max);
@@ -292,26 +292,34 @@ function currentColor(out){
 }
 
 /* ================= growth (deterministic, seeded) ================= */
-const R_MAX = 3.2, H_MAX = 4.6, MAX_TIPS = 40, SEG_LEN = .05;
+const R_MAX = 3.4, H_MAX = 4.2, MAX_TIPS = 30, SEG_LEN = .05;
 let tips = [], nodes = [], totalSegs = 0, voiceTime = 0, speaking = false, silentT = 0, full = false;
 const bmin = new THREE.Vector3(-.5, 0, -.5), bmax = new THREE.Vector3(.5, 1, .5), center = new THREE.Vector3(0, .5, 0);
 const _r = new THREE.Vector3(), _o = new THREE.Vector3();
 function randUnit(v){ const u = srnd(-1,1), th = srnd(0, Math.PI*2), s = Math.sqrt(1-u*u); return v.set(s*Math.cos(th), u, s*Math.sin(th)); }
-const newTip = (pos, dir, taper, dist) => ({pos:pos.clone(), dir:dir.clone().normalize(), taper, life:srnd(2.4, 5), step:0, travel:0, r:0, dist, since:0, splitAt:srnd(.3, .75)});
-function seedTips(n){
+const newTip = (pos, dir, taper, dist) => ({pos:pos.clone(), dir:dir.clone().normalize(), taper, life:srnd(2, 4.2), step:0, travel:0, r:0, dist, since:0, splitAt:srnd(.4, .9)});
+// every phrase either raises a new coral from the floor nearby (the reef spreads) or sprouts from the existing one
+function seedTips(n, fresh){
+  const newStem = nodes.length < 8 || fresh;
+  let base = null, bdist = 0;
+  if(newStem && nodes.length >= 8){
+    const ang = srnd(0, Math.PI*2), rad = Math.min(R_MAX*.75, .45 + Math.sqrt(layer)*.32 + srnd(0, .3));
+    base = new THREE.Vector3(Math.cos(ang)*rad, .04, Math.sin(ang)*rad);
+  }
   for(let k=0;k<n && tips.length<MAX_TIPS;k++){
-    if(nodes.length < 8){
-      randUnit(_r); _r.y = Math.abs(_r.y)*.5 + .6; _r.normalize();
-      tips.push(newTip(_p.set(_r.x*.1, .06, _r.z*.1), _r, 1, 0));
+    if(newStem){
+      randUnit(_r); _r.y = Math.abs(_r.y)*.4 + .75; _r.normalize();
+      const o = base || _o.set(0, .04, 0);
+      tips.push(newTip(_p.set(o.x + _r.x*.06, .05, o.z + _r.z*.06), _r, base ? srnd(.75, .95) : 1, 0));
     } else {
       let best = null, bd = -1;
-      for(let j=0;j<7;j++){ const nd = nodes[(sr()*nodes.length)|0]; const d = nd.p.y*.8 + Math.hypot(nd.p.x, nd.p.z)*.6 + sr()*.6; if(d > bd){ bd = d; best = nd; } }
-      randUnit(_r).multiplyScalar(.7).add(_o.set(best.p.x, best.p.y*.4 + .4, best.p.z).normalize()).normalize();
-      tips.push(newTip(best.p, _r, srnd(.65, .95), best.dist));
+      for(let j=0;j<6;j++){ const nd = nodes[(sr()*nodes.length)|0]; const d = sr() + Math.hypot(nd.p.x, nd.p.z)*.25 - Math.max(0, nd.p.y - H_MAX*.5)*.8; if(d > bd){ bd = d; best = nd; } }
+      randUnit(_r).multiplyScalar(.6).add(_o.set(best.p.x, .7, best.p.z).normalize()).normalize();
+      tips.push(newTip(best.p, _r, srnd(.6, .85), best.dist));
     }
   }
 }
-function startPhrase(){ layer++; tips.length = 0; seedTips(3 + ((sr()*3)|0)); }
+function startPhrase(){ layer++; tips.length = 0; seedTips(2 + ((sr()*3)|0), layer > 1 && sr() < .5); }
 function endPhrase(){
   for(const t of tips){ currentColor(_c); addJoint(t.pos, Math.max(.028, t.r*3.2), _c, t.dist, 1); }
   tips.length = 0;
@@ -324,7 +332,7 @@ function grow(dt){
   voiceTime += dt;
   if(tips.length === 0) seedTips(2);
   const col = currentColor(colNow);
-  const speed = .24 + L*1.9, radius = .007 + L*L*.045 + L*.014;
+  const speed = .22 + L*1.5, radius = .008 + L*L*.05 + L*.016;
   for(let k=tips.length-1;k>=0;k--){
     const t = tips[k];
     t.travel += speed*dt;
@@ -348,7 +356,7 @@ function grow(dt){
       // coral forking: after a short run each limb splits into two, thinner children
       t.since += SEG_LEN;
       if(t.since >= t.splitAt && tips.length < MAX_TIPS && t.taper > .38){
-        t.since = 0; t.splitAt = srnd(.28, .7) * (1.25 - L*.5);
+        t.since = 0; t.splitAt = srnd(.4, .95) * (1.25 - L*.5);
         _o.crossVectors(t.dir, randUnit(_r)).normalize();
         const ang = .32 + feat.pitchT*.35 + srnd(0, .12);
         const nt = newTip(np, t.dir.clone().applyAxisAngle(_o, -ang), t.taper*.8, t.dist);
